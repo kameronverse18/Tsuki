@@ -1,0 +1,145 @@
+# AniBee — unsigned iOS IPA build for sideloading (ESign / SideStore).
+#
+# Personal anime app (iOS only). Adapted from the Zeus
+# .github/workflows/ios.yml pattern: Flutter stable, Xcode latest, build
+# with --no-codesign, zip the .app into an unsigned .ipa.
+#
+# No code signing anywhere: the IPA is unsigned and the user signs it with
+# ESign, exactly like the MLBB IPA and Zeus. No secrets are used.
+#
+# Delivery: the IPA is published as a Release asset (tag derived from
+# pubspec.yaml, e.g. v0.1.1) AND uploaded as a workflow artifact. The
+# Release path exists because the Actions artifact storage quota was hit
+# 2026-11-23 (usage recalculates every 6-12h) — releases do not count
+# against that quota, so the IPA always gets out even while the artifact
+# upload is blocked.
+#
+# Go torrent engine: engine/ (anacrolix/torrent) is bound with gomobile
+# into ios/EnginePackage/Engine.xcframework BEFORE the Flutter build, and
+# linked/embedded into Runner via the local Swift package in
+# ios/EnginePackage. The xcframework is a CI build product (gitignored,
+# device arm64 slice only — this is an unsigned device IPA, no simulator).
+# The bind step runs before `flutter pub get` so the framework already
+# exists when Xcode resolves Swift packages during `flutter build ios`;
+# `flutter analyze` is Dart-only and never needs it.
+#
+# Trigger: every push to main, or manual Run workflow.
+
+name: Build AniBee iOS (Unsigned IPA)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: 3.47.7
+
+jobs:
+  ios:
+    name: iOS Build (Unsigned)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select Latest Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      # Go version comes from engine/go.mod so CI always matches the
+      # engine module's requirement. setup-go's built-in cache covers the
+      # module cache + Go build cache (keyed on engine/go.mod), which
+      # keeps repeat gomobile binds fast.
+      - name: Set Up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+          cache: true
+          cache-dependency-path: engine/go.mod
+
+      # Engine unit tests (loopback only, no swarm): config tuning +
+      # API surface. Same tags as the gomobile bind below so the
+      # tested code is the shipped code.
+      - name: Test Go Torrent Engine
+        run: |
+          cd engine
+          go test -tags "nosqlite nowebtorrent purego_utp" ./...
+
+      # Must fail the build loudly: Runner links Engine.xcframework, so a
+      # missing/failed bind can never produce a working IPA. No
+      # continue-on-error here. gobind is installed alongside gomobile
+      # (bind shells out to it; `gomobile init` would also fetch Android
+      # NDK tooling we do not need).
+      # Tags are REQUIRED: nosqlite/nowebtorrent/purego_utp drop the
+      # cgo/C++ deps (modernc-sqlite, pion WebRTC, libutp) — with them
+      # the iOS/arm64 dep graph has zero cgo packages (verified).
+      # Bind runs inside engine/ because that directory is the Go module
+      # root (package engine at its root); from the repo root ./engine is
+      # outside any module and gomobile cannot resolve it.
+      - name: Build Go Torrent Engine (gomobile)
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          go install golang.org/x/mobile/cmd/gobind@latest
+          export PATH="$PATH:$(go env GOPATH)/bin"
+          cd engine
+          gomobile bind -target=ios/arm64 -iosversion=15.6 -tags "nosqlite nowebtorrent purego_utp" -ldflags="-s -w" -o ../ios/EnginePackage/Engine.xcframework .
+          echo "--- Engine.xcframework ---"
+          find ../ios/EnginePackage/Engine.xcframework -maxdepth 3 | sort
+          du -sh ../ios/EnginePackage/Engine.xcframework
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Build iOS (No Codesign)
+        run: |
+          flutter build ios --release --no-codesign
+          echo "--- Embedded frameworks ---"
+          ls -lh build/ios/iphoneos/Runner.app/Frameworks/
+          # Fail loudly if the Go engine did not get embedded: the app
+          # would crash on launch (missing Engine.framework) otherwise.
+          test -d build/ios/iphoneos/Runner.app/Frameworks/Engine.framework
+          mkdir -p Payload
+          mv build/ios/iphoneos/Runner.app Payload/
+          VERSION=$(grep '^version:' pubspec.yaml | cut -d ' ' -f 2 | cut -d '+' -f 1)
+          zip -r "AniBee-${VERSION}-unsigned.ipa" Payload
+          ls -lh *.ipa
+
+      - name: Publish IPA to Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          IPA=$(ls AniBee-*-unsigned.ipa)
+          VERSION=$(grep '^version:' pubspec.yaml | cut -d ' ' -f 2 | cut -d '+' -f 1)
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" --clobber "$IPA"
+          else
+            gh release create "$TAG" --title "AniBee $VERSION (M1.1)" \
+              --notes "AniBee milestone 1.1 — real anime catalogue with posters, Navigation Style (Liquid Glass/Blurry), Zeus-style player (landscape, PiP, pinch zoom, audio/subs/episodes, Skip Intro, autoplay, resume), smooth transitions, working search, Collection lists (Watching/Finished/To Be Watched), Reicon Settings icons. Unsigned IPA for eSign sideload." \
+              "$IPA"
+          fi
+
+      # Best-effort: artifact storage quota was hit 2026-11-23 (usage
+      # recalculates every 6-12h). The Release above is the delivery
+      # path; this step must not fail the run while quota is blocked.
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: AniBee-iOS-unsigned
+          path: AniBee-*-unsigned.ipa
+          retention-days: 30
