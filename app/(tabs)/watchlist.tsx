@@ -9,7 +9,7 @@ import { useTSUKITheme } from "../theme";
 const LIST_KEY="tsuki.watchlist.v1";
 export default function WatchlistScreen(){
  const {theme}=useTSUKITheme();const [items,setItems]=useState<Anime[]>([]);const [loading,setLoading]=useState(true);
- useEffect(()=>{let live=true;(async()=>{try{const ids=JSON.parse((await AsyncStorage.getItem(LIST_KEY))||"[]") as string;const results=await Promise.all(ids.map((id:number)=>fetchAnimeById(id)));if(live)setItems(results.filter(Boolean) as Anime[])}catch{}finally{if(live)setLoading(false)}})();return()=>{live=false}},[]);
+ useEffect(()=>{let live=true;(async()=>{try{const ids=JSON.parse((await AsyncStorage.getItem(LIST_KEY))||"[]") as string) as number[];const results=await Promise.all(ids.map((id:number)=>fetchAnimeById(id)));if(live)setItems(results.filter(Boolean) as Anime[])}catch{}finally{if(live)setLoading(false)}})();return()=>{live=false}},[]);
  return <View style={[s.root,{backgroundColor:theme.background}]}><ScrollView contentContainerStyle={s.content}><Text style={[s.brand,{color:theme.accent}]}>☾  TSUKI</Text><Text style={s.title}>Watchlist</Text><Text style={s.sub}>All the stories you want to watch.</Text>
  {loading?<ActivityIndicator color={theme.accent} style={{marginTop:35}}/>:items.length?<View style={s.grid}>{items.map(item=><AnimeCard key={item.id} anime={item} compact/>)}</View>:<View style={s.panel}><Ionicons name="bookmark-outline" size={32} color={theme.accent}/><Text style={s.heading}>Your list is waiting</Text><Text style={s.body}>Open an anime title and tap Watchlist to save it here.</Text><Pressable onPress={()=>router.push("/explore")} style={[s.button,{backgroundColor:theme.accent}]}><Text style={s.buttonText}>Explore anime</Text></Pressable></View>}</ScrollView></View>
 }
