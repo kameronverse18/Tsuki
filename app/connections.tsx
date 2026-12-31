@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useTSUKITheme } from "./theme";
+import { syncMyAnimeList } from "./streaming/malSync";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -36,7 +37,7 @@ export default function ConnectionsScreen() {
   const { theme } = useTSUKITheme();
   const [discord, setDiscord] = useState<Account>({ connected: false, username: "" });
   const [mal, setMal] = useState<Account>({ connected: false, username: "" });
-  const [busy, setBusy] = useState<"discord" | "mal" | "">("");
+  const [busy, setBusy] = useState<"discord" | "mal" | "sync" | "">("");
 
   const [discordRequest, discordResponse, discordPrompt] = useAuthRequest({
     clientId: DISCORD_CLIENT_ID,
@@ -138,6 +139,18 @@ export default function ConnectionsScreen() {
     return () => { active = false; };
   }, [malResponse, malRequest?.codeVerifier]);
 
+  const syncMal = async () => {
+    const token = await SecureStore.getItemAsync("tsuki.mal.token");
+    if (!token) { Alert.alert("MyAnimeList not connected", "Connect your account first."); return; }
+    setBusy("sync");
+    try {
+      const result = await syncMyAnimeList(token);
+      Alert.alert("MyAnimeList synced", result.imported ? `Added ${result.imported} new titles to your TSUKI watchlist.` : `Your TSUKI watchlist is already up to date. ${result.total} MAL titles checked.`);
+    } catch (error) {
+      Alert.alert("Sync failed", error instanceof Error ? error.message : "Please try again.");
+    } finally { setBusy(""); }
+  };
+
   const disconnect = async (which: "discord" | "mal") => {
     await SecureStore.deleteItemAsync(`tsuki.${which}.token`);
     await AsyncStorage.removeItem(`tsuki.${which}.username`);
@@ -193,6 +206,7 @@ export default function ConnectionsScreen() {
         <Text style={s.intro}>Link your accounts with their official sign-in pages. No passwords or account IDs are entered into TSUKI.</Text>
         {accountCard("discord", discord, !!DISCORD_CLIENT_ID, "Discord", "Link your community profile.", "logo-discord", discordPrompt)}
         {accountCard("mal", mal, !!MAL_CLIENT_ID, "MyAnimeList", "Sync your anime profile.", "list-outline", malPrompt)}
+        {mal.connected ? <Pressable disabled={busy !== ""} onPress={() => { void syncMal(); }} style={[s.button, { backgroundColor: theme.surface, opacity: busy === "sync" ? 0.55 : 1 }]}><Text style={[s.buttonText, { color: theme.accent }]}>{busy === "sync" ? "Syncing your list…" : "Sync MyAnimeList watchlist"}</Text></Pressable> : null}
         <Text style={s.hint}>OAuth redirect URI for provider setup: {REDIRECT}</Text>
       </ScrollView>
     </View>
