@@ -57,9 +57,11 @@ Set these public build-time environment variables before building the app:
 Register the app redirect URI `tsuki://oauth` with each OAuth application. These client IDs are public app identifiers; never put provider client secrets in the mobile app. After sign-in, TSUKI stores access tokens in the platform secure store and fetches the linked account's public profile.
 
 
-## AniBee-inspired capabilities
+## AniBee codebase transition
 
-TSUKI uses an independent AniList catalogue implementation and does not copy AniBee source code. AniBee's README identifies that project as personal-use only and not for distribution, and this repository contains no reusable licence file. TSUKI may independently integrate public metadata utilities such as AniSkip where their published API permits it. Third-party episode resolvers, mirrors, debrid integrations, and video hosts are not imported; each requires its own rights and integration review.
+The TSUKI project is being prepared to continue development from the AniBee codebase with the original owner's permission and the agreed project handover. Preserve the AniBee attribution in the repository README and retain a record of the written transfer terms. The transfer of AniBee source-code rights does not itself grant rights to third-party anime catalogues, video hosts, mirrors, embeds, or downloadable media; each host integration must be enabled only after its own written permission and technical API terms are confirmed.
+
+TSUKI is an Expo/React Native TypeScript app. AniBee's Dart/Flutter resolvers cannot be copied into the Expo app unchanged; their provider-neutral models and permitted integration logic must be ported to TypeScript. Do not port encrypted-source extraction, secret-based URL signing, DRM circumvention, or access-control bypasses. Build each host adapter against its documented, authorised API.
 
 
 ## AniSkip, progress and account import
