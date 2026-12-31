@@ -16,7 +16,11 @@ export default function DownloadsScreen() {
     finally { setRefreshing(false); }
   }, []);
 
-  useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
+  useFocusEffect(useCallback(() => {
+    void refresh();
+    const timer = setInterval(() => { void refresh(); }, 1200);
+    return () => clearInterval(timer);
+  }, [refresh]));
 
   const remove = (item: OfflineDownload) => {
     Alert.alert("Delete download?", `Remove Episode ${item.episodeNumber} from this device?`, [
@@ -44,11 +48,13 @@ export default function DownloadsScreen() {
           </View>
           <View style={s.details}>
             <Text style={s.anime} numberOfLines={1}>{item.animeTitle}</Text>
-            <Text style={s.meta}>Episode {item.episodeNumber} · {formatBytes(item.bytesWritten)}</Text>
-            <Text style={s.provider}>Downloaded via {item.providerName}</Text>
-            <Pressable onPress={() => router.push({ pathname: "/player/[id]", params: { id: String(item.animeId), episode: String(item.episodeNumber), offline: item.uri } } as any)}>
-              <Text style={[s.play, { color: theme.accent }]}>PLAY OFFLINE</Text>
-            </Pressable>
+            <Text style={s.meta}>Episode {item.episodeNumber} · {formatBytes(item.bytesWritten)}{item.totalBytes > 0 ? " / " + formatBytes(item.totalBytes) : ""}</Text>
+            <Text style={s.provider}>{item.status === "complete" ? "Downloaded via " + item.providerName : item.status === "downloading" ? "Downloading…" : item.error || "Download interrupted"}</Text>
+            {item.status === "complete" ? (
+              <Pressable onPress={() => router.push({ pathname: "/player/[id]", params: { id: String(item.animeId), episode: String(item.episodeNumber), offline: item.uri } } as any)}>
+                <Text style={[s.play, { color: theme.accent }]}>PLAY OFFLINE</Text>
+              </Pressable>
+            ) : null}
           </View>
           <Pressable accessibilityLabel="Delete download" onPress={() => remove(item)} style={s.delete}>
             <Ionicons name="trash-outline" size={19} color="#D98C9D"/>
