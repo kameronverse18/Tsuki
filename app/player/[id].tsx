@@ -17,6 +17,7 @@ import type { Anime } from "../anime";
 import { useTSUKITheme } from "../theme";
 import { streamingProviders } from "../streaming/registry";
 import { resolveEpisodePlayback } from "../streaming/playback";
+import { ManualStreamInput } from "../components/ManualStreamInput";
 import type { PlaybackPreferences, PlaybackSource } from "../streaming/types";
 
 function Choice({ label, selected, onPress, accent }: {
@@ -385,6 +386,21 @@ export default function PlayerScreen() {
           )}
         </View>
 
+        <ManualStreamInput
+          accent={accent}
+          onPlay={(url, format) => {
+            setPlayerError("");
+            setSource({
+              providerId: "user-authorised-source",
+              providerName: "Your supplied source",
+              url,
+              format,
+              audioTracks: [],
+              subtitleTracks: [],
+              offlineAllowed: false,
+            });
+          }}
+        />
         <Pressable onPress={findSource} disabled={resolving || !anime}
           style={[styles.playButton, { backgroundColor: accent }, (resolving || !anime) && styles.disabled]}>
           <Ionicons name="play" color="#191326" size={17} />
