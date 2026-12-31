@@ -38,7 +38,7 @@ export default function AnimeDetailScreen() {
   };
 
   if (loading) return <View style={[s.center, { backgroundColor: theme.background }]}><ActivityIndicator color={theme.accent}/><Text style={s.muted}>Loading anime details...</Text></View>;
-  if (error || !anime) return <View style={[s.center, { backgroundColor: theme.background }]}><Text style={s.heading}>Couldn't load this title.</Text><Pressable onPress={() => router.back()}><Text style={{color:theme.accent}}>Go back</Text></Pressable></View>;
+  if (error || !anime) return <View style={[s.center, { backgroundColor: theme.background }]}><Text style={s.title}>Couldn't load this title.</Text><Pressable onPress={() => router.back()}><Text style={{color:theme.accent}}>Go back</Text></Pressable></View>;
 
   return <View style={[s.root, { backgroundColor: theme.background }]}>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:50}}>
