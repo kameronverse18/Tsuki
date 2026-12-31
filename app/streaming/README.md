@@ -55,3 +55,8 @@ Set these public build-time environment variables before building the app:
 - `EXPO_PUBLIC_MAL_CLIENT_ID`
 
 Register the app redirect URI `tsuki://oauth` with each OAuth application. These client IDs are public app identifiers; never put provider client secrets in the mobile app. After sign-in, TSUKI stores access tokens in the platform secure store and fetches the linked account's public profile.
+
+
+## AniBee-inspired capabilities
+
+TSUKI uses an independent AniList catalogue implementation and does not copy AniBee source code. AniBee's README identifies that project as personal-use only and not for distribution, and this repository contains no reusable licence file. TSUKI may independently integrate public metadata utilities such as AniSkip where their published API permits it. Third-party episode resolvers, mirrors, debrid integrations, and video hosts are not imported; each requires its own rights and integration review.
