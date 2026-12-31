@@ -27,7 +27,8 @@
     "expo-auth-session": "~7.0.8",
     "expo-secure-store": "~15.0.7",
     "expo-web-browser": "~15.0.10",
-    "expo-video": "~3.0.16"
+    "expo-video": "~3.0.16",
+    "expo-file-system": "~19.0.21"
   },
   "devDependencies": {
     "@types/react": "~19.1.10",
