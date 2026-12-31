@@ -1,5 +1,6 @@
 export type Anime = {
   id: number;
+  idMal: number | null;
   title: { english: string | null; romaji: string; native: string | null };
   description: string | null;
   averageScore: number | null;
@@ -13,6 +14,7 @@ export type Anime = {
 const ENDPOINT = "https://graphql.anilist.co";
 const FIELDS = `
   id
+  idMal
   title { english romaji native }
   description(asHtml: false)
   averageScore
