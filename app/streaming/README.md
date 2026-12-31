@@ -30,7 +30,7 @@ only when it advertises the language choices requested by the user.
 
 A provider failure is isolated: other configured providers can still return
 episode matches. Offline viewing must remain disabled unless the provider
-explicitly reports that its licence permits it.
+explicitly reports that its licence permits it. TSUKI currently saves provider-approved progressive MP4 episodes into private app storage and exposes them in the Downloads library. HLS/DASH offline packages require a provider-specific offline API and are not treated as ordinary files.
 
 ## Native playback
 
@@ -59,7 +59,7 @@ Register the app redirect URI `tsuki://oauth` with each OAuth application. These
 
 ## AniBee codebase transition
 
-The TSUKI project is being prepared to continue development from the AniBee codebase with the original owner's permission and the agreed project handover. Preserve the AniBee attribution in the repository README and retain a record of the written transfer terms. The transfer of AniBee source-code rights does not itself grant rights to third-party anime catalogues, video hosts, mirrors, embeds, or downloadable media; each host integration must be enabled only after its own written permission and technical API terms are confirmed.
+The TSUKI project is being prepared for a possible continuation from the AniBee codebase. The owner has discussed a handover conditional on TSUKI being completed and inspected; the transfer is not yet complete. Preserve the AniBee attribution in the repository README and retain a record of the written transfer terms. The transfer of AniBee source-code rights does not itself grant rights to third-party anime catalogues, video hosts, mirrors, embeds, or downloadable media; each host integration must be enabled only after its own written permission and technical API terms are confirmed.
 
 TSUKI is an Expo/React Native TypeScript app. AniBee's Dart/Flutter resolvers cannot be copied into the Expo app unchanged; their provider-neutral models and permitted integration logic must be ported to TypeScript. Do not port encrypted-source extraction, secret-based URL signing, DRM circumvention, or access-control bypasses. Build each host adapter against its documented, authorised API.
 
