@@ -183,7 +183,7 @@ export default function PlayerScreen() {
       }
     });
     const endSub = player.addListener("playToEnd", () => {
-      if (autoNext && anime && (anime.episodes == null || episode < anime.episodes)) {
+      if (autoNext && source?.providerId !== "tsuki-player-test" && anime && (anime.episodes == null || episode < anime.episodes)) {
         setEpisode((value) => value + 1);
         setAutoResolveNext(true);
       }
