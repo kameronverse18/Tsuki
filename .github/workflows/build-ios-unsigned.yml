@@ -1,0 +1,65 @@
+name: Build TSUKI iOS IPA (unsigned)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app.json'
+      - 'app/**'
+      - 'components/**'
+      - 'assets/**'
+      - 'package.json'
+      - '.github/workflows/build-ios-unsigned.yml'
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package.json
+
+      - name: Install JavaScript dependencies
+        run: npm install
+
+      - name: Generate native iOS project
+        run: npx expo prebuild --platform ios --no-install --clean
+
+      - name: Install CocoaPods
+        working-directory: ios
+        run: pod install
+
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild \
+            -workspace ios/tsuki.xcworkspace \
+            -scheme tsuki \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p ipa/Payload
+          cp -R build/ios/Build/Products/Release-iphoneos/tsuki.app ipa/Payload/
+          cd ipa
+          /usr/bin/zip -qry ../TSUKI-unsigned.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TSUKI-unsigned-IPA
+          path: TSUKI-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
