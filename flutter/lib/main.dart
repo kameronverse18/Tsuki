@@ -89,7 +89,7 @@ class _TsukiHomePageState extends State<TsukiHomePage> {
 
     ResolvedStream? stream;
     try {
-      stream = await _miruroResolver.resolve(EpisodeRequest(
+      stream = await StreamingRegistry.instance.resolve(EpisodeRequest(
         anilistId: id,
         title: 'AniList $id',
         episodeNumber: episode,
@@ -104,7 +104,7 @@ class _TsukiHomePageState extends State<TsukiHomePage> {
       _resolving = false;
       if (stream == null) {
         _streamError ??= _miruroResolver.lastError ??
-            'No directly playable source was found.';
+            'No registered provider returned a playable source.';
       }
     });
 
