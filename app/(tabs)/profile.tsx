@@ -23,9 +23,9 @@ export default function ProfileScreen() {
         <Ionicons name="color-palette" size={18} color="#171322"/><Text style={s.customizeText}>Customize your TSUKI</Text><Ionicons name="arrow-forward" size={17} color="#171322"/>
       </Pressable>
       <View style={s.panel}>
-        <View style={s.row}><Ionicons name="logo-discord" size={21} color={theme.accent}/><View style={s.copy}><Text style={s.heading}>Discord</Text><Text style={s.body}>Connect your community account</Text></View><Text style={s.status}>COMING SOON</Text></View>
+        <Pressable onPress={() => router.push("/connections" as any)} style={s.row}><Ionicons name="logo-discord" size={21} color={theme.accent}/><View style={s.copy}><Text style={s.heading}>Discord</Text><Text style={s.body}>Connect your community account</Text></View><Ionicons name="chevron-forward" size={17} color={theme.accent}/></Pressable>
         <View style={s.line}/>
-        <View style={s.row}><Ionicons name="list-outline" size={21} color={theme.accent}/><View style={s.copy}><Text style={s.heading}>MyAnimeList</Text><Text style={s.body}>Sync your anime collection</Text></View><Text style={s.status}>COMING SOON</Text></View>
+        <Pressable onPress={() => router.push("/connections" as any)} style={s.row}><Ionicons name="list-outline" size={21} color={theme.accent}/><View style={s.copy}><Text style={s.heading}>MyAnimeList</Text><Text style={s.body}>Sync your anime collection</Text></View><Ionicons name="chevron-forward" size={17} color={theme.accent}/></Pressable>
       </View>
       <Text style={s.note}>Your selected theme and cosmetics are saved on this device.</Text>
     </ScrollView>
