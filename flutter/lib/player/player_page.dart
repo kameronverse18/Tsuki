@@ -96,17 +96,17 @@ class _TsukiPlayerPageState extends State<TsukiPlayerPage> {
         padding: const EdgeInsets.all(16),
         children: [
           AspectRatio(
-            aspectRatio: controller?.value.isInitialized == true
+            aspectRatio: controller != null && controller.value.isInitialized
                 ? controller.value.aspectRatio
                 : 16 / 9,
             child: Container(
               color: Colors.black,
               alignment: Alignment.center,
-              child: controller?.value.isInitialized == true
+              child: controller != null && controller.value.isInitialized
                   ? Stack(
                       alignment: Alignment.bottomCenter,
                       children: [
-                        VideoPlayer(controller!),
+                        VideoPlayer(controller),
                         VideoProgressIndicator(
                           controller,
                           allowScrubbing: true,
@@ -136,11 +136,11 @@ class _TsukiPlayerPageState extends State<TsukiPlayerPage> {
             onPressed: _loading ? null : _play,
             child: Text(_loading ? 'Loading…' : 'Play source'),
           ),
-          if (controller?.value.isInitialized == true)
+          if (controller != null && controller.value.isInitialized)
             IconButton(
               onPressed: () {
                 setState(() {
-                  if (controller!.value.isPlaying) {
+                  if (controller.value.isPlaying) {
                     controller.pause();
                   } else {
                     controller.play();
@@ -148,7 +148,7 @@ class _TsukiPlayerPageState extends State<TsukiPlayerPage> {
                 });
               },
               icon: Icon(
-                controller!.value.isPlaying ? Icons.pause : Icons.play_arrow,
+                controller.value.isPlaying ? Icons.pause : Icons.play_arrow,
               ),
             ),
           if (stream != null && stream.subtitles.isNotEmpty) ...[
