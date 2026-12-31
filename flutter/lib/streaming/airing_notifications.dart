@@ -34,7 +34,7 @@ class AiringNotifications {
         requestBadgePermission: false,
       );
       await _plugin.initialize(
-        settings: const InitializationSettings(iOS: ios),
+        const InitializationSettings(iOS: ios),
       );
       _initialized = true;
     } catch (_) {
@@ -78,14 +78,11 @@ class AiringNotifications {
       await _plugin.cancelAll();
       for (final AiringEntry entry in schedulable(entries)) {
         await _plugin.zonedSchedule(
-          id: entry.anilistId,
-          title: 'EP ${entry.episode} airs soon',
-          body: '${entry.title} — Episode ${entry.episode} airs '
-              'in 15 minutes',
-          scheduledDate: tz.TZDateTime.from(fireTimeFor(entry), tz.UTC),
-          notificationDetails: const NotificationDetails(
-            iOS: DarwinNotificationDetails(),
-          ),
+          entry.anilistId,
+          'EP ${entry.episode} airs soon',
+          '${entry.title} — Episode ${entry.episode} airs in 15 minutes',
+          tz.TZDateTime.from(fireTimeFor(entry), tz.UTC),
+          const NotificationDetails(iOS: DarwinNotificationDetails()),
           androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
           payload: 'airing:${entry.anilistId}',
         );
