@@ -2,6 +2,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { ScrollView, StyleSheet, Text, View, Pressable } from "react-native";
+import { useTSUKITheme } from "../theme";
 
 const featured = [
   { title: "Your next adventure", subtitle: "Discover a new world tonight", tag: "CURATED FOR YOU" },
@@ -19,9 +20,10 @@ function GlassCard({ children, style }: { children: React.ReactNode; style?: obj
 }
 
 export default function HomeScreen() {
+  const { theme } = useTSUKITheme();
   return (
     <View style={styles.root}>
-      <LinearGradient colors={["#17152B", "#0A0B14", "#080910"]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={theme.gradient as any} style={StyleSheet.absoluteFill} />
       <View style={styles.orbOne} />
       <View style={styles.orbTwo} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
