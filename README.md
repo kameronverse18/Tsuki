@@ -1,20 +1,34 @@
 # ☾ TSUKI
 
-A premium anime discovery and streaming platform concept built with Expo and React Native.
+A premium anime discovery and playback app built with Expo and React Native.
 
-## Current foundation
+## Working foundation
 
-- Expo Router mobile app structure
-- Midnight glass-inspired visual theme
-- Home, Explore, Schedule, Watchlist and Profile tabs
-- Initial TypeScript configuration
+- AniList-powered anime discovery, search, seasonal browsing and title details.
+- MyAnimeList OAuth account linking and watchlist import into TSUKI.
+- Discord OAuth account linking.
+- Native video player with picture-in-picture, fullscreen and selectable audio/subtitle tracks supplied by the media source.
+- Provider-neutral multi-server registry, exact AniList episode matching, language filtering and fallback between configured authorised providers.
+- AniSkip opening, ending and recap markers, including automatic and manual skip controls.
+- Local episode watch progress, resume position, Continue Watching shelf and autoplay next episode.
+- Theme, profile banner, avatar frame and badge customisation.
+- Local backup and restore for TSUKI library/settings. Account tokens are excluded.
+- Offline downloads are reserved for providers whose integration and licence explicitly permit downloads.
 
-## Planned integrations
+## Streaming provider status
 
-- Anime metadata through authorised APIs such as AniList
-- MyAnimeList account linking through its official API and OAuth
-- Discord account linking through Discord OAuth2
-- Playback only through authorised streaming providers
+The app has a provider adapter contract, but the registry is empty by default. No video provider is currently connected. AniList and AniSkip provide metadata/timing information, not anime video streams.
+
+A provider can be registered only when it supplies an official integration and TSUKI has the required licence or supported account authorisation. No scraped, unlicensed or access-control-bypassing stream hosts are bundled.
+
+## Build configuration
+
+Set these public OAuth application IDs as build-time environment variables:
+
+- `EXPO_PUBLIC_DISCORD_CLIENT_ID`
+- `EXPO_PUBLIC_MAL_CLIENT_ID`
+
+Register the app redirect URI `tsuki://oauth` with each OAuth application. Do not put client secrets in the mobile app.
 
 ## Run locally
 
@@ -23,4 +37,6 @@ npm install
 npx expo start
 ```
 
-This repository currently contains the app foundation and UI shell. External account integrations, live catalogue data, backend services and authorised playback providers are not connected yet.
+## Notes
+
+The AniBee project was reviewed for feature inspiration only. Its README says it is personal-use-only and not for distribution, and no reusable licence file was present at the reviewed repository root. TSUKI uses independent implementations rather than copying its source.
