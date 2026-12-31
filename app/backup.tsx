@@ -43,7 +43,7 @@ export default function BackupScreen() {
       { text: "Cancel", style: "cancel" },
       { text: "Restore", style: "destructive", onPress: () => {
         setBusy(true);
-        AsyncStorage.multiSet(entries).then(() => { Alert.alert("Restore complete", "Your TSUKI settings and library data have been restored."); }).catch(() => Alert.alert("Restore failed", "Some data could not be restored.")).finally(() => setBusy(false));
+        AsyncStorage.getAllKeys().then((keys) => AsyncStorage.multiRemove(keys.filter(isBackupKey))).then(() => AsyncStorage.multiSet(entries)).then(() => { Alert.alert("Restore complete", "Your TSUKI settings and library data have been restored."); }).catch(() => Alert.alert("Restore failed", "Some data could not be restored.")).finally(() => setBusy(false));
       } },
     ]);
   };
