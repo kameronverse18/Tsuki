@@ -127,6 +127,19 @@ export default function PlayerScreen() {
     return () => { live = false; };
   }, [source, player]);
 
+  const playTestClip = useCallback(() => {
+    setPlayerError("");
+    setSource({
+      providerId: "tsuki-player-test",
+      providerName: "TSUKI sample player test",
+      url: "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+      format: "video/mp4",
+      audioTracks: [],
+      subtitleTracks: [],
+      offlineAllowed: false,
+    });
+  }, []);
+
   const findSource = useCallback(async () => {
     if (!anime) return;
     setResolving(true);
@@ -276,6 +289,10 @@ export default function PlayerScreen() {
           <Ionicons name="play" color="#191326" size={17} />
           <Text style={styles.playButtonText}>{resolving ? "Finding stream…" : source ? "Find another server" : "Find available stream"}</Text>
         </Pressable>
+        <Pressable onPress={playTestClip} style={styles.testButton}>
+          <Ionicons name="flask-outline" color={accent} size={15} />
+          <Text style={styles.testButtonText}>Test player with sample clip (not anime)</Text>
+        </Pressable>
         <Pressable onPress={() => router.push("/connections" as any)} style={styles.connectButton}>
           <Text style={styles.connectText}>Manage account connections</Text>
           <Ionicons name="arrow-forward" color={accent} size={15} />
@@ -322,6 +339,8 @@ const styles = StyleSheet.create({
   emptyTitle: { color: "#E8E1F2", fontSize: 11, fontWeight: "800", marginTop: 10 },
   playButton: { height: 49, borderRadius: 15, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, marginTop: 6 },
   playButtonText: { color: "#191326", fontSize: 11, fontWeight: "900" },
+  testButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, padding: 13, borderRadius: 13, borderWidth: 1, borderColor: "rgba(255,255,255,.15)", marginTop: 10 },
+  testButtonText: { color: "#CFC4E3", fontSize: 9, fontWeight: "700" },
   connectButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, padding: 15 },
   connectText: { color: "#D8C5FF", fontSize: 10, fontWeight: "700" },
   disclaimer: { color: "#746E80", fontSize: 8, lineHeight: 13, textAlign: "center", marginTop: 8 },
