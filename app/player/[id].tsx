@@ -2,9 +2,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { fetchAnimeById, animeTitle } from "../../anime";
-import type { Anime } from "../../anime";
-import { useTSUKITheme } from "../../theme";
+import { fetchAnimeById, animeTitle } from "../anime";
+import type { Anime } from "../anime";
+import { useTSUKITheme } from "../theme";
 
 export default function PlayerScreen(){
  const {id}=useLocalSearchParams<{id:string}>();
