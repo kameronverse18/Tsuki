@@ -4,14 +4,16 @@ import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTSUKITheme } from "../theme";
-import { fetchAnime, currentSeason, type Anime } from "../anime";
+import { fetchAnime, fetchAnimeById, currentSeason, type Anime } from "../anime";
 import { AnimeCard } from "../components/AnimeCard";
+import { getWatchProgress } from "../streaming/progress";
 
 export default function HomeScreen() {
   const { theme } = useTSUKITheme();
   const [trending, setTrending] = useState<Anime[]>([]);
   const [popular, setPopular] = useState<Anime[]>([]);
   const [seasonal, setSeasonal] = useState<Anime[]>([]);
+  const [continueWatching, setContinueWatching] = useState<Anime[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -26,6 +28,12 @@ export default function HomeScreen() {
           fetchAnime({ sort: "POPULARITY_DESC", perPage: 12, season: season.season, seasonYear: season.seasonYear })
         ]);
         if (active) { setTrending(results[0]); setPopular(results[1]); setSeasonal(results[2]); setError(false); }
+        try {
+          const progress = await getWatchProgress();
+          const ids = Array.from(new Set(progress.filter((item) => item.position > 30).map((item) => item.animeId))).slice(0, 10);
+          const recent = await Promise.all(ids.map((animeId) => fetchAnimeById(animeId)));
+          if (active) setContinueWatching(recent.filter(Boolean) as Anime[]);
+        } catch { if (active) setContinueWatching([]); }
       } catch { if (active) setError(true); }
       finally { if (active) setLoading(false); }
     };
@@ -58,6 +66,7 @@ export default function HomeScreen() {
       </Pressable>
       {loading ? <View style={styles.loading}><ActivityIndicator color={theme.accent}/><Text style={styles.loadingText}>Finding your next favourite...</Text></View> : null}
       {error ? <View style={styles.message}><Ionicons name="cloud-offline-outline" size={20} color={theme.accent}/><Text style={styles.messageText}>Couldn't reach AniList just now. Check your connection and reopen TSUKI.</Text></View> : null}
+      {shelf("Continue watching", continueWatching)}
       {shelf("Trending now", trending)}
       {shelf("Popular anime", popular)}
       {shelf("This season", seasonal)}

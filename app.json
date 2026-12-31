@@ -9,7 +9,13 @@
     "icon": "./assets/icon.png",
     "newArchEnabled": false,
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-video",
+        {
+          "supportsPictureInPicture": true
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

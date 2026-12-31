@@ -27,6 +27,9 @@ export default function ProfileScreen() {
         <View style={s.line}/>
         <Pressable onPress={() => router.push("/connections" as any)} style={s.row}><Ionicons name="list-outline" size={21} color={theme.accent}/><View style={s.copy}><Text style={s.heading}>MyAnimeList</Text><Text style={s.body}>Sync your anime collection</Text></View><Ionicons name="chevron-forward" size={17} color={theme.accent}/></Pressable>
       </View>
+      <View style={s.panel}>
+        <Pressable onPress={() => router.push("/backup" as any)} style={s.row}><Ionicons name="cloud-upload-outline" size={21} color={theme.accent}/><View style={s.copy}><Text style={s.heading}>Backup & restore</Text><Text style={s.body}>Export or restore your TSUKI library and settings</Text></View><Ionicons name="chevron-forward" size={17} color={theme.accent}/></Pressable>
+      </View>
       <Text style={s.note}>Your selected theme and cosmetics are saved on this device.</Text>
     </ScrollView>
   </View>;
