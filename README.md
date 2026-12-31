@@ -39,4 +39,6 @@ npx expo start
 
 ## Notes
 
-The AniBee project was reviewed for feature inspiration only. Its README says it is personal-use-only and not for distribution, and no reusable licence file was present at the reviewed repository root. TSUKI uses independent implementations rather than copying its source.
+## Credits and permission
+
+TSUKI incorporates code and technical contributions from [AniBee](https://github.com/sezkc16/anibee), with explicit permission from the AniBee project owner. The original project and its owner retain credit for their contributions. TSUKI's adaptations and original work remain part of TSUKI.
