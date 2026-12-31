@@ -1,0 +1,46 @@
+name: TSUKI Flutter iOS Test Build
+
+on:
+  push:
+    branches:
+      - feature/flutter-dart-streaming
+  pull_request:
+    branches:
+      - feature/flutter-dart-streaming
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flutter-checks:
+    name: Analyze and test Flutter app
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate iOS platform project
+        run: flutter create --platforms=ios --project-name tsuki .
+      - name: Install packages
+        run: flutter pub get
+      - name: Analyze Dart
+        run: flutter analyze
+      - name: Run tests
+        run: flutter test
+      - name: Build unsigned iOS app
+        run: flutter build ios --release --no-codesign
+      - name: Upload unsigned app bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: tsuki-flutter-ios-app
+          path: flutter/build/ios/iphoneos/Runner.app
+          if-no-files-found: error
+          retention-days: 7
