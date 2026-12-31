@@ -10,10 +10,10 @@ export const themes = [
 ] as const;
 
 export const banners = [
-  { id: "starlit", name: "Starlit Sky", rarity: "Starter", colors: ["#40366B", "#17182E"] },
-  { id: "aurora", name: "Aurora Veil", rarity: "Rare", colors: ["#17636B", "#34245E"] },
-  { id: "sakura-bloom", name: "Sakura Bloom", rarity: "Epic", colors: ["#8B416B", "#34213F"] },
-  { id: "golden-hour", name: "Golden Hour", rarity: "Legendary", colors: ["#9A633A", "#3A2446"] }
+  { id: "starlit", name: "Starlit Sky", rarity: "Starter", symbol: "✦", colors: ["#40366B", "#17182E"] },
+  { id: "aurora", name: "Aurora Veil", rarity: "Rare", symbol: "☾", colors: ["#17636B", "#34245E"] },
+  { id: "sakura-bloom", name: "Sakura Bloom", rarity: "Epic", symbol: "花", colors: ["#8B416B", "#34213F"] },
+  { id: "golden-hour", name: "Golden Hour", rarity: "Legendary", symbol: "✧", colors: ["#9A633A", "#3A2446"] }
 ] as const;
 
 export const frames = [
