@@ -1,15 +1,15 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-
-const colors = { active: "#D7C5FF", inactive: "#777789" };
+import { useTSUKITheme } from "../theme";
 
 export default function TabLayout() {
+  const { theme } = useTSUKITheme();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.active,
-        tabBarInactiveTintColor: colors.inactive,
+        tabBarActiveTintColor: theme.accent,
+        tabBarInactiveTintColor: "#777789",
         tabBarStyle: {
           position: "absolute",
           left: 18,
@@ -21,7 +21,7 @@ export default function TabLayout() {
           borderRadius: 23,
           borderTopWidth: 1,
           borderTopColor: "rgba(255,255,255,0.13)",
-          backgroundColor: "rgba(23,22,37,0.94)",
+          backgroundColor: theme.surface + "F2",
           elevation: 0
         },
         tabBarLabelStyle: { fontSize: 10, fontWeight: "600" }
