@@ -7,6 +7,7 @@ on:
     paths:
       - 'README.md'
       - 'app.json'
+      - 'app.config.ts'
       - 'app/**'
       - 'components/**'
       - 'assets/**'
