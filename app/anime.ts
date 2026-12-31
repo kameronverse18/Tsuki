@@ -59,6 +59,24 @@ export async function fetchAnime(options: {
   return json?.data?.Page?.media ?? [];
 }
 
+export async function fetchAnimeById(id: number): Promise<Anime | null> {
+  const query = `
+    query ($id: Int) {
+      Media(id: $id, type: ANIME) {
+        ${FIELDS}
+      }
+    }
+  `;
+  const response = await fetch(ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ query, variables: { id } }),
+  });
+  if (!response.ok) throw new Error(`Anime detail request failed (${response.status})`);
+  const json = await response.json();
+  return json?.data?.Media ?? null;
+}
+
 export function animeTitle(anime: Anime) {
   return anime.title.english || anime.title.romaji || anime.title.native || "Untitled anime";
 }
