@@ -121,6 +121,7 @@ class _TsukiHomePageState extends State<TsukiHomePage> {
     _episodeController.dispose();
     _airingService.dispose();
     StreamingRegistry.instance.unregister(_miruroResolver.id);
+    _miruroResolver.dispose();
     super.dispose();
   }
 
