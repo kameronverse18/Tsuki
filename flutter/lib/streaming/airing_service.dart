@@ -86,10 +86,6 @@ class AiringService {
   final http.Client _client;
   static final Uri _endpoint = Uri.parse('https://graphql.anilist.co');
 
-  static const String _mediaFields =
-      'id title{romaji english native} coverImage{large} episodes '
-      'nextAiringEpisode{airingAt timeUntilAiring episode}';
-
   Future<List<AiringEntry>> fetchAiring({
     String? token,
     List<int>? followedIds,
