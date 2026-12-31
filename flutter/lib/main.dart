@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'player/player_page.dart';
 import 'streaming/airing_notifications.dart';
 import 'streaming/airing_service.dart';
+import 'streaming/models.dart';
 import 'streaming/provider.dart';
 import 'streaming/registry.dart';
 import 'streaming/resolvers/miruro_resolver.dart';
