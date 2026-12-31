@@ -3,6 +3,7 @@ import type { ExpoConfig, ConfigContext } from "expo/config";
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: config.name ?? "TSUKI",
+  slug: config.slug ?? "tsuki",
   extra: {
     ...config.extra,
     // Public OAuth client IDs belong to the app build, not to each user.
