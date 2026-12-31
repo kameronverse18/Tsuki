@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useVideoPlayer, VideoView, type AudioTrack, type SubtitleTrack } from "expo-video";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchAniSkipTimes, type AniSkipResult } from "../streaming/aniskip";
-import { loadWatchProgress, saveWatchProgress } from "../streaming/progress";
+import { getWatchProgress, loadWatchProgress, saveWatchProgress } from "../streaming/progress";
 import {
   ActivityIndicator,
   Pressable,
@@ -75,7 +75,15 @@ export default function PlayerScreen() {
     let live = true;
     setLoadingAnime(true);
     fetchAnimeById(Number(id))
-      .then((value) => { if (live) setAnime(value); })
+      .then(async (value) => {
+        if (!live) return;
+        setAnime(value);
+        if (value) {
+          const history = await getWatchProgress();
+          const latest = history.find((item) => item.animeId === value.id && item.position > 30);
+          if (live && latest && !episodeParam) setEpisode(latest.episodeNumber);
+        }
+      })
       .catch(() => { if (live) setPlayerError("Could not load anime details."); })
       .finally(() => { if (live) setLoadingAnime(false); });
     return () => { live = false; };
@@ -223,6 +231,7 @@ export default function PlayerScreen() {
 
   useEffect(() => {
     setSource(null);
+    lastSavedSecond.current = 0;
   }, [episode, audioLanguage, subtitleLanguage]);
 
   useEffect(() => {
