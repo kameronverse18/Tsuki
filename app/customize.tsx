@@ -18,7 +18,7 @@ export default function CustomizeScreen() {
       <View style={s.top}><Pressable onPress={() => router.back()} style={s.back}><Ionicons name="chevron-back" size={21} color={theme.accent}/></Pressable><View><Text style={[s.eyebrow, { color: theme.accent }]}>MAKE IT YOURS</Text><Text style={s.title}>Customization</Text></View></View>
       <Text style={s.intro}>Build a little corner of TSUKI that feels like you.</Text>
       <LinearGradient colors={banner.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.previewBanner}>
-        <View style={s.previewTop}><Text style={s.previewLabel}>PROFILE PREVIEW</Text><Ionicons name="sparkles" color="#FFFFFF" size={17}/></View>
+        <Text style={s.previewArt}>{banner.symbol}</Text><View style={s.previewTop}><Text style={s.previewLabel}>PROFILE BANNER PREVIEW</Text><Ionicons name="sparkles" color="#FFFFFF" size={17}/></View>
         <View style={[s.avatarRing, { borderColor: frame.color }]}><View style={s.avatar}><Ionicons name="person" size={27} color="#EDE6FF"/></View></View>
         <Text style={s.previewName}>Your TSUKI profile</Text>
         <View style={s.badgePill}><Ionicons name={badge.icon} size={13} color="#FFFFFF"/><Text style={s.badgeText}>{badge.name}</Text></View>
@@ -33,7 +33,7 @@ export default function CustomizeScreen() {
 
       <Section title="Profile banners" subtitle="Pick the artwork behind your profile identity.">
         <View style={s.cosmeticList}>{banners.map((item) => <Pressable key={item.id} onPress={() => setCustomization({ bannerId: item.id })} style={[s.cosmeticRow, customization.bannerId === item.id && { borderColor: theme.accent }]}>
-          <LinearGradient colors={item.colors} style={s.bannerThumb}><Ionicons name="moon" color="rgba(255,255,255,.75)" size={24}/></LinearGradient><View style={s.cosmeticCopy}><Text style={s.optionName}>{item.name}</Text><Text style={s.optionMeta}>{item.rarity}</Text></View>{customization.bannerId === item.id ? <Ionicons name="checkmark-circle" color={theme.accent} size={21}/> : <Ionicons name="ellipse-outline" color="#777387" size={20}/>}
+          <LinearGradient colors={item.colors} style={s.bannerThumb}><Text style={s.bannerSymbol}>{item.symbol}</Text></LinearGradient><View style={s.cosmeticCopy}><Text style={s.optionName}>{item.name}</Text><Text style={s.optionMeta}>{item.rarity}</Text></View>{customization.bannerId === item.id ? <Ionicons name="checkmark-circle" color={theme.accent} size={21}/> : <Ionicons name="ellipse-outline" color="#777387" size={20}/>}
         </Pressable>)}</View>
       </Section>
 
@@ -59,7 +59,7 @@ const s = StyleSheet.create({
   eyebrow: { fontSize: 9, letterSpacing: 2, fontWeight: "800" }, title: { color: "#F7F3FF", fontSize: 29, fontWeight: "800", marginTop: 3 },
   intro: { color: "#A09AAC", fontSize: 12, marginTop: 13, marginBottom: 22 },
   previewBanner: { minHeight: 185, borderRadius: 23, padding: 17, alignItems: "center", overflow: "hidden", borderWidth: 1, borderColor: "rgba(255,255,255,.15)" },
-  previewTop: { width: "100%", flexDirection: "row", justifyContent: "space-between" }, previewLabel: { color: "rgba(255,255,255,.7)", fontSize: 8, letterSpacing: 1.5, fontWeight: "800" },
+  previewTop: { width: "100%", flexDirection: "row", justifyContent: "space-between" }, previewArt: { position: "absolute", right: 14, top: 5, color: "rgba(255,255,255,.2)", fontSize: 92, fontWeight: "200" }, previewLabel: { color: "rgba(255,255,255,.7)", fontSize: 8, letterSpacing: 1.5, fontWeight: "800" },
   avatarRing: { width: 68, height: 68, borderRadius: 36, borderWidth: 3, alignItems: "center", justifyContent: "center", marginTop: 15, backgroundColor: "rgba(10,10,20,.45)" },
   avatar: { width: 58, height: 58, borderRadius: 30, backgroundColor: "rgba(255,255,255,.12)", alignItems: "center", justifyContent: "center" },
   previewName: { color: "#FFFFFF", fontSize: 14, fontWeight: "800", marginTop: 8 }, badgePill: { flexDirection: "row", gap: 6, alignItems: "center", backgroundColor: "rgba(8,8,18,.38)", borderRadius: 15, paddingHorizontal: 10, paddingVertical: 5, marginTop: 7 }, badgeText: { color: "#FFFFFF", fontSize: 9, fontWeight: "700" },
@@ -68,7 +68,7 @@ const s = StyleSheet.create({
   swatch: { height: 52, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }, swatchDot: { width: 20, height: 20, borderRadius: 10 }, swatchDotSmall: { width: 11, height: 11, borderRadius: 6 },
   optionName: { color: "#F0EBF8", fontSize: 11, fontWeight: "700" }, optionMeta: { color: "#A49BB5", fontSize: 8, letterSpacing: .7, marginTop: 4 },
   cosmeticList: { gap: 9 }, cosmeticRow: { flexDirection: "row", alignItems: "center", padding: 10, borderRadius: 15, borderWidth: 1, borderColor: "rgba(255,255,255,.1)", backgroundColor: "rgba(255,255,255,.035)", gap: 11 },
-  bannerThumb: { width: 58, height: 43, borderRadius: 9, alignItems: "center", justifyContent: "center" }, cosmeticCopy: { flex: 1 }, frameGrid: { flexDirection: "row", flexWrap: "wrap", gap: 9 },
+  bannerThumb: { width: 58, height: 43, borderRadius: 9, alignItems: "center", justifyContent: "center" }, bannerSymbol: { color: "rgba(255,255,255,.85)", fontSize: 24 }, cosmeticCopy: { flex: 1 }, frameGrid: { flexDirection: "row", flexWrap: "wrap", gap: 9 },
   frameOption: { width: "48%", alignItems: "center", padding: 13, borderRadius: 15, borderWidth: 1, borderColor: "rgba(255,255,255,.1)", backgroundColor: "rgba(255,255,255,.035)" },
   frameAvatar: { width: 49, height: 49, borderRadius: 25, borderWidth: 3, backgroundColor: "rgba(255,255,255,.08)", alignItems: "center", justifyContent: "center", marginBottom: 9 },
   badgeRow: { flexDirection: "row", alignItems: "center", gap: 11, borderRadius: 15, borderWidth: 1, borderColor: "rgba(255,255,255,.1)", padding: 10, backgroundColor: "rgba(255,255,255,.035)" },
