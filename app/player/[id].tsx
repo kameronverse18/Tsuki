@@ -19,6 +19,7 @@ import { streamingProviders } from "../streaming/registry";
 import { resolveEpisodePlayback } from "../streaming/playback";
 import { ManualStreamInput } from "../components/ManualStreamInput";
 import type { PlaybackPreferences, PlaybackSource } from "../streaming/types";
+import { downloadEpisode } from "../streaming/downloads";
 
 function Choice({ label, selected, onPress, accent }: {
   label: string; selected: boolean; onPress: () => void; accent: string;
@@ -38,7 +39,7 @@ function trackLabel(track: AudioTrack | SubtitleTrack, index: number) {
 }
 
 export default function PlayerScreen() {
-  const { id, episode: episodeParam } = useLocalSearchParams<{ id: string; episode?: string }>();
+  const { id, episode: episodeParam, offline } = useLocalSearchParams<{ id: string; episode?: string; offline?: string }>();
   const { theme } = useTSUKITheme();
   const [anime, setAnime] = useState<Anime | null>(null);
   const [loadingAnime, setLoadingAnime] = useState(true);
@@ -49,6 +50,7 @@ export default function PlayerScreen() {
   const [resolving, setResolving] = useState(false);
   const [playerStatus, setPlayerStatus] = useState("idle");
   const [playerError, setPlayerError] = useState("");
+  const [downloadState, setDownloadState] = useState<"idle" | "downloading" | "saved">("idle");
   const [audioTracks, setAudioTracks] = useState<AudioTrack[]>([]);
   const [subtitleTracks, setSubtitleTracks] = useState<SubtitleTrack[]>([]);
   const [selectedAudio, setSelectedAudio] = useState<string | null>(null);
@@ -232,8 +234,16 @@ export default function PlayerScreen() {
 
   useEffect(() => {
     setSource(null);
+    setDownloadState("idle");
     lastSavedSecond.current = 0;
   }, [episode, audioLanguage, subtitleLanguage]);
+
+  useEffect(() => {
+    if (typeof offline === "string" && offline.startsWith("file://")) {
+      setSource({ providerId: "tsuki-offline", providerName: "TSUKI Offline Library", url: offline,
+        format: "video/mp4", audioTracks: [], subtitleTracks: [], offlineAllowed: false });
+    }
+  }, [offline]);
 
   useEffect(() => {
     if (autoResolveNext && anime) {
@@ -406,6 +416,35 @@ export default function PlayerScreen() {
           <Ionicons name="play" color="#191326" size={17} />
           <Text style={styles.playButtonText}>{resolving ? "Finding stream…" : source ? "Find another server" : "Find available stream"}</Text>
         </Pressable>
+        {source && source.offlineAllowed && source.format === "video/mp4" && source.providerId !== "tsuki-offline" ? (
+          <Pressable
+            onPress={async () => {
+              if (!anime || downloadState === "downloading") return;
+              setDownloadState("downloading");
+              setPlayerError("");
+              try {
+                await downloadEpisode({ animeId: anime.id, animeTitle: animeTitle(anime), episodeNumber: episode, source });
+                setDownloadState("saved");
+              } catch (error) {
+                setPlayerError(error instanceof Error ? error.message : "Could not download this episode.");
+                setDownloadState("idle");
+              }
+            }}
+            disabled={downloadState === "downloading" || downloadState === "saved"}
+            style={[styles.downloadButton, { borderColor: accent }, (downloadState !== "idle") && styles.disabled]}
+          >
+            <Ionicons name={downloadState === "saved" ? "checkmark-circle" : "cloud-download-outline"} color={accent} size={17} />
+            <Text style={[styles.downloadButtonText, { color: accent }]}>
+              {downloadState === "downloading" ? "Downloading episode…" : downloadState === "saved" ? "Saved for offline viewing" : "Download episode"}
+            </Text>
+          </Pressable>
+        ) : null}
+        {source && !source.offlineAllowed ? (
+          <Text style={styles.downloadHint}>Offline download is not enabled by this provider for this stream.</Text>
+        ) : null}
+        {source && source.offlineAllowed && source.format !== "video/mp4" ? (
+          <Text style={styles.downloadHint}>This provider permits offline viewing, but this HLS/DASH stream needs a provider-specific offline package before it can be saved.</Text>
+        ) : null}
         <Pressable onPress={playTestClip} style={styles.testButton}>
           <Ionicons name="flask-outline" color={accent} size={15} />
           <Text style={styles.testButtonText}>Test player with sample clip (not anime)</Text>
@@ -458,6 +497,9 @@ const styles = StyleSheet.create({
   emptyTitle: { color: "#E8E1F2", fontSize: 11, fontWeight: "800", marginTop: 10 },
   playButton: { height: 49, borderRadius: 15, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, marginTop: 6 },
   playButtonText: { color: "#191326", fontSize: 11, fontWeight: "900" },
+  downloadButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, padding: 14, borderRadius: 13, borderWidth: 1, marginTop: 11 },
+  downloadButtonText: { fontSize: 10, fontWeight: "900" },
+  downloadHint: { color: "#928B9F", fontSize: 9, lineHeight: 14, textAlign: "center", marginTop: 9 },
   testButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, padding: 13, borderRadius: 13, borderWidth: 1, borderColor: "rgba(255,255,255,.15)", marginTop: 10 },
   testButtonText: { color: "#CFC4E3", fontSize: 9, fontWeight: "700" },
   connectButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, padding: 15 },
