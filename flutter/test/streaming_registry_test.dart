@@ -4,7 +4,7 @@ import 'package:tsuki/streaming/provider.dart';
 import 'package:tsuki/streaming/registry.dart';
 
 class _FakeProvider implements StreamingProvider {
-  _FakeProvider(this.id, this.result);
+  _FakeProvider(this.id, this.result, {this.shouldThrow = false});
 
   @override
   final String id;
@@ -13,9 +13,13 @@ class _FakeProvider implements StreamingProvider {
   String get name => id;
 
   final ResolvedStream? result;
+  final bool shouldThrow;
 
   @override
-  Future<ResolvedStream?> resolve(EpisodeRequest request) async => result;
+  Future<ResolvedStream?> resolve(EpisodeRequest request) async {
+    if (shouldThrow) throw StateError('provider failed');
+    return result;
+  }
 }
 
 void main() {
@@ -45,6 +49,43 @@ void main() {
 
       expect(registry.providers, hasLength(1));
       expect(identical(registry.providers.single, replacement), isTrue);
+    });
+
+
+    test('tries the next provider when an earlier provider has no result', () async {
+      final expected = ResolvedStream(
+        url: Uri.parse('https://media.example/episode.m3u8'),
+        label: '1080p',
+        source: 'second',
+      );
+      registry.register(_FakeProvider('empty', null));
+      registry.register(_FakeProvider('second', expected));
+
+      final actual = await registry.resolve(const EpisodeRequest(
+        anilistId: 1,
+        title: 'Test',
+        episodeNumber: 1,
+      ));
+
+      expect(actual, same(expected));
+    });
+
+    test('continues after a provider throws', () async {
+      final expected = ResolvedStream(
+        url: Uri.parse('https://media.example/episode.m3u8'),
+        label: '1080p',
+        source: 'working',
+      );
+      registry.register(_FakeProvider('broken', null, shouldThrow: true));
+      registry.register(_FakeProvider('working', expected));
+
+      final actual = await registry.resolve(const EpisodeRequest(
+        anilistId: 1,
+        title: 'Test',
+        episodeNumber: 1,
+      ));
+
+      expect(actual, same(expected));
     });
 
     test('unregister removes the provider', () {
