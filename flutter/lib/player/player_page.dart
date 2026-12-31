@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
+import '../streaming/models.dart';
+
 class TsukiPlayerPage extends StatefulWidget {
-  const TsukiPlayerPage({super.key});
+  const TsukiPlayerPage({super.key, this.stream});
+
+  final ResolvedStream? stream;
 
   @override
   State<TsukiPlayerPage> createState() => _TsukiPlayerPageState();
@@ -14,18 +18,33 @@ class _TsukiPlayerPageState extends State<TsukiPlayerPage> {
   bool _loading = false;
   String? _error;
 
+  @override
+  void initState() {
+    super.initState();
+    final stream = widget.stream;
+    if (stream != null) {
+      _urlController.text = stream.url.toString();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _startPlayback(stream.url, stream.headers);
+      });
+    }
+  }
+
   Future<void> _play() async {
     final raw = _urlController.text.trim();
     final uri = Uri.tryParse(raw);
     if (uri == null ||
         uri.scheme != 'https' ||
-        (uri.host.isEmpty) ||
+        uri.host.isEmpty ||
         !(uri.path.toLowerCase().endsWith('.m3u8') ||
           uri.path.toLowerCase().endsWith('.mp4'))) {
       setState(() => _error = 'Enter a direct HTTPS .m3u8 or .mp4 stream URL.');
       return;
     }
+    await _startPlayback(uri, widget.stream?.headers ?? const {});
+  }
 
+  Future<void> _startPlayback(Uri uri, Map<String, String> headers) async {
     setState(() {
       _loading = true;
       _error = null;
@@ -36,9 +55,11 @@ class _TsukiPlayerPageState extends State<TsukiPlayerPage> {
     await previous?.dispose();
 
     try {
-      final next = VideoPlayerController.networkUrl(uri);
+      final next = VideoPlayerController.networkUrl(
+        uri,
+        httpHeaders: headers,
+      );
       await next.initialize();
-      await next.play();
       if (!mounted) {
         await next.dispose();
         return;
@@ -47,6 +68,7 @@ class _TsukiPlayerPageState extends State<TsukiPlayerPage> {
         _controller = next;
         _loading = false;
       });
+      await next.play();
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -66,8 +88,9 @@ class _TsukiPlayerPageState extends State<TsukiPlayerPage> {
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
+    final stream = widget.stream;
     return Scaffold(
-      appBar: AppBar(title: const Text('TSUKI Player')),
+      appBar: AppBar(title: Text(stream?.label ?? 'TSUKI Player')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -83,12 +106,17 @@ class _TsukiPlayerPageState extends State<TsukiPlayerPage> {
                       alignment: Alignment.bottomCenter,
                       children: [
                         VideoPlayer(controller!),
-                        VideoProgressIndicator(controller,
-                            allowScrubbing: true),
+                        VideoProgressIndicator(
+                          controller,
+                          allowScrubbing: true,
+                        ),
                       ],
                     )
-                  : const Icon(Icons.play_circle_outline,
-                      size: 64, color: Colors.white70),
+                  : const Icon(
+                      Icons.play_circle_outline,
+                      size: 64,
+                      color: Colors.white70,
+                    ),
             ),
           ),
           const SizedBox(height: 20),
@@ -111,18 +139,27 @@ class _TsukiPlayerPageState extends State<TsukiPlayerPage> {
             IconButton(
               onPressed: () {
                 setState(() {
-                  controller!.value.isPlaying
-                      ? controller.pause()
-                      : controller.play();
+                  if (controller!.value.isPlaying) {
+                    controller.pause();
+                  } else {
+                    controller.play();
+                  }
                 });
               },
-              icon: Icon(controller!.value.isPlaying
-                  ? Icons.pause
-                  : Icons.play_arrow),
+              icon: Icon(
+                controller!.value.isPlaying ? Icons.pause : Icons.play_arrow,
+              ),
             ),
+          if (stream != null && stream.subtitles.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text('Subtitles supplied: ${stream.subtitles.length}'),
+          ],
           if (_error != null) ...[
             const SizedBox(height: 12),
-            Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           ],
         ],
       ),
