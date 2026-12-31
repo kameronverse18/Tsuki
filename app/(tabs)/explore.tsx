@@ -1,12 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useTSUKITheme } from "../theme";
 
 const genres = ["All", "Action", "Adventure", "Comedy", "Drama", "Fantasy", "Romance", "Sci-Fi"];
 export default function ExploreScreen() {
+  const { theme } = useTSUKITheme();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState("All");
-  return <View style={s.root}>
+  return <View style={[s.root, { backgroundColor: theme.background }]}>
     <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
       <Text style={s.brand}>☾  TSUKI</Text>
       <Text style={s.title}>Explore</Text>
