@@ -37,11 +37,11 @@ function trackLabel(track: AudioTrack | SubtitleTrack, index: number) {
 }
 
 export default function PlayerScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, episode: episodeParam } = useLocalSearchParams<{ id: string; episode?: string }>();
   const { theme } = useTSUKITheme();
   const [anime, setAnime] = useState<Anime | null>(null);
   const [loadingAnime, setLoadingAnime] = useState(true);
-  const [episode, setEpisode] = useState(1);
+  const [episode, setEpisode] = useState(() => Math.max(1, Number(episodeParam) || 1));
   const [audioLanguage, setAudioLanguage] = useState("");
   const [subtitleLanguage, setSubtitleLanguage] = useState("");
   const [source, setSource] = useState<PlaybackSource | null>(null);
