@@ -14,7 +14,7 @@ export default function ProfileScreen() {
       <Text style={[s.brand, { color: theme.accent }]}>☾  TSUKI</Text>
       <Text style={s.title}>Profile</Text>
       <LinearGradient colors={banner.colors} style={s.profileBanner}>
-        <Text style={s.bannerLabel}>YOUR ANIME IDENTITY</Text>
+        <Text style={s.bannerArt}>{banner.symbol}</Text><Text style={s.bannerLabel}>YOUR ANIME IDENTITY</Text>
         <View style={[s.avatar, { borderColor: frame.color }]}><Ionicons name="person" size={32} color="#E9E0FF"/></View>
         <Text style={s.name}>Your TSUKI profile</Text>
         <View style={s.badge}><Ionicons name={badge.icon} size={13} color="#FFFFFF"/><Text style={s.badgeText}>{badge.name}</Text></View>
@@ -35,7 +35,7 @@ const s = StyleSheet.create({
   root: { flex: 1 }, content: { padding: 23, paddingTop: 65, paddingBottom: 120 }, brand: { fontSize: 13, letterSpacing: 3, fontWeight: "800" },
   title: { color: "#F7F3FF", fontSize: 36, fontWeight: "700", marginTop: 25 },
   profileBanner: { minHeight: 205, borderRadius: 22, marginTop: 25, padding: 16, alignItems: "center", overflow: "hidden", borderWidth: 1, borderColor: "rgba(255,255,255,.14)" },
-  bannerLabel: { alignSelf: "flex-start", color: "rgba(255,255,255,.7)", fontSize: 8, letterSpacing: 1.5, fontWeight: "800" },
+  bannerLabel: { alignSelf: "flex-start", color: "rgba(255,255,255,.7)", fontSize: 8, letterSpacing: 1.5, fontWeight: "800" }, bannerArt: { position: "absolute", right: 18, top: 10, color: "rgba(255,255,255,.22)", fontSize: 86, fontWeight: "200" },
   avatar: { width: 78, height: 78, borderRadius: 40, borderWidth: 3, backgroundColor: "rgba(12,12,25,.48)", alignItems: "center", justifyContent: "center", marginTop: 16 },
   name: { color: "#FFFFFF", fontSize: 15, fontWeight: "800", marginTop: 9 }, badge: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(8,8,18,.4)", borderRadius: 15, paddingHorizontal: 10, paddingVertical: 5, marginTop: 8 }, badgeText: { color: "#FFFFFF", fontSize: 9, fontWeight: "700" },
   customize: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, padding: 15, borderRadius: 16, marginTop: 17 }, customizeText: { color: "#171322", fontSize: 12, fontWeight: "800", flex: 1 },
