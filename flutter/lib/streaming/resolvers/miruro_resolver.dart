@@ -101,6 +101,8 @@ class MiruroResolver implements StreamingProvider {
     return null;
   }
 
+  void dispose() => _client.close();
+
   static List<SubtitleInfo> _parseSubtitles(
     Map<String, dynamic> audioData,
   ) {
