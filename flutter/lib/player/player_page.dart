@@ -96,7 +96,7 @@ class _TsukiPlayerPageState extends State<TsukiPlayerPage> {
         children: [
           AspectRatio(
             aspectRatio: controller?.value.isInitialized == true
-                ? controller!.value.aspectRatio
+                ? controller.value.aspectRatio
                 : 16 / 9,
             child: Container(
               color: Colors.black,
