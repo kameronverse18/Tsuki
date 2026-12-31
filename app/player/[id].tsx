@@ -80,7 +80,7 @@ export default function PlayerScreen() {
     const sourceSub = player.addListener("sourceLoad", ({ availableAudioTracks, availableSubtitleTracks }) => {
       setAudioTracks(availableAudioTracks || []);
       setSubtitleTracks(availableSubtitleTracks || []);
-      const audio = availableAudioTracks?.find((track) => track.isDefault) || availableAudioTracks?.[0];
+      const audio = availableAudioTracks?.[0];
       setSelectedAudio(audio ? String(audio.id ?? audio.language ?? audio.label) : null);
       setSelectedSubtitle(null);
     });
