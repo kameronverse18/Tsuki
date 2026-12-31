@@ -1,25 +1,31 @@
-name: TSUKI Flutter iOS Test Build
+name: TSUKI Flutter engine checks
 
 on:
   push:
     branches:
       - feature/flutter-dart-streaming
+    paths:
+      - 'flutter/**'
+      - '.github/workflows/flutter-ios-test.yml'
   pull_request:
     branches:
       - feature/flutter-dart-streaming
+    paths:
+      - 'flutter/**'
+      - '.github/workflows/flutter-ios-test.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: flutter-ios-${{ github.ref }}
+  group: flutter-checks-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   flutter-checks:
-    name: Analyze and test Flutter app
-    runs-on: macos-latest
+    name: Analyze and test Flutter engine components
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: flutter
@@ -31,26 +37,9 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Generate iOS platform project
-        run: flutter create --platforms=ios --project-name tsuki .
       - name: Install packages
         run: flutter pub get
       - name: Analyze Dart
         run: flutter analyze
       - name: Run tests
         run: flutter test
-      - name: Build unsigned iOS app
-        run: flutter build ios --release --no-codesign
-      - name: Package unsigned IPA
-        run: |
-          mkdir -p build/ios/ipa/Payload
-          cp -R build/ios/iphoneos/Runner.app build/ios/ipa/Payload/TSUKI.app
-          cd build/ios/ipa
-          /usr/bin/zip -qr TSUKI-unsigned.ipa Payload
-      - name: Upload unsigned IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: tsuki-flutter-ios-unsigned-ipa
-          path: flutter/build/ios/ipa/TSUKI-unsigned.ipa
-          if-no-files-found: error
-          retention-days: 7
