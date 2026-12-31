@@ -1,9 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
+import { useVideoPlayer, VideoView, type AudioTrack, type SubtitleTrack } from "expo-video";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,43 +17,21 @@ import { streamingProviders } from "../streaming/registry";
 import { resolveEpisodePlayback } from "../streaming/playback";
 import type { PlaybackPreferences, PlaybackSource } from "../streaming/types";
 
-const LANGUAGE_OPTIONS = [
-  { label: "Auto", value: "" },
-  { label: "日本語", value: "ja" },
-  { label: "English", value: "en" },
-  { label: "Español", value: "es" },
-  { label: "Français", value: "fr" },
-  { label: "Deutsch", value: "de" },
-  { label: "Português", value: "pt" },
-  { label: "한국어", value: "ko" },
-  { label: "中文", value: "zh" },
-  { label: "العربية", value: "ar" },
-  { label: "Italiano", value: "it" },
-  { label: "Русский", value: "ru" },
-];
-
-function Choice({
-  label,
-  selected,
-  onPress,
-  accent,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-  accent: string;
+function Choice({ label, selected, onPress, accent }: {
+  label: string; selected: boolean; onPress: () => void; accent: string;
 }) {
   return (
-    <Pressable
-      onPress={onPress}
-      style={[
-        styles.choice,
-        selected && { borderColor: accent, backgroundColor: accent + "20" },
-      ]}
-    >
+    <Pressable onPress={onPress} style={[
+      styles.choice,
+      selected && { borderColor: accent, backgroundColor: accent + "20" },
+    ]}>
       <Text style={[styles.choiceText, selected && { color: accent }]}>{label}</Text>
     </Pressable>
   );
+}
+
+function trackLabel(track: AudioTrack | SubtitleTrack, index: number) {
+  return track.label || track.language || `Track ${index + 1}`;
 }
 
 export default function PlayerScreen() {
@@ -66,60 +44,109 @@ export default function PlayerScreen() {
   const [subtitleLanguage, setSubtitleLanguage] = useState("");
   const [source, setSource] = useState<PlaybackSource | null>(null);
   const [resolving, setResolving] = useState(false);
-  const [message, setMessage] = useState("Choose an episode and playback options.");
+  const [playerStatus, setPlayerStatus] = useState("idle");
+  const [playerError, setPlayerError] = useState("");
+  const [audioTracks, setAudioTracks] = useState<AudioTrack[]>([]);
+  const [subtitleTracks, setSubtitleTracks] = useState<SubtitleTrack[]>([]);
+  const [selectedAudio, setSelectedAudio] = useState<string | null>(null);
+  const [selectedSubtitle, setSelectedSubtitle] = useState<string | null>(null);
   const providers = useMemo(() => streamingProviders.listConfigured(), []);
-  const preferences: PlaybackPreferences = useMemo(
-    () => ({
-      audioLanguage: audioLanguage || undefined,
-      subtitleLanguage: subtitleLanguage || null,
-    }),
-    [audioLanguage, subtitleLanguage]
-  );
+  const accent = theme.accent;
+
+  const player = useVideoPlayer(null, (instance) => {
+    instance.timeUpdateEventInterval = 1;
+  });
+
+  const preferences: PlaybackPreferences = useMemo(() => ({
+    audioLanguage: audioLanguage || undefined,
+    subtitleLanguage: subtitleLanguage || null,
+  }), [audioLanguage, subtitleLanguage]);
 
   useEffect(() => {
     let live = true;
     setLoadingAnime(true);
     fetchAnimeById(Number(id))
-      .then((value) => {
-        if (live) setAnime(value);
-      })
-      .catch(() => {
-        if (live) setMessage("Could not load this anime's catalogue details.");
-      })
-      .finally(() => {
-        if (live) setLoadingAnime(false);
-      });
-    return () => {
-      live = false;
-    };
+      .then((value) => { if (live) setAnime(value); })
+      .catch(() => { if (live) setPlayerError("Could not load anime details."); })
+      .finally(() => { if (live) setLoadingAnime(false); });
+    return () => { live = false; };
   }, [id]);
+
+  useEffect(() => {
+    const statusSub = player.addListener("statusChange", ({ status, error }) => {
+      setPlayerStatus(status);
+      setPlayerError(error?.message || "");
+    });
+    const sourceSub = player.addListener("sourceLoad", ({ availableAudioTracks, availableSubtitleTracks }) => {
+      setAudioTracks(availableAudioTracks || []);
+      setSubtitleTracks(availableSubtitleTracks || []);
+      const audio = availableAudioTracks?.find((track) => track.isDefault) || availableAudioTracks?.[0];
+      setSelectedAudio(audio ? String(audio.id ?? audio.language ?? audio.label) : null);
+      setSelectedSubtitle(null);
+    });
+    const audioSub = player.addListener("availableAudioTracksChange", ({ availableAudioTracks }) => {
+      setAudioTracks(availableAudioTracks);
+    });
+    const subtitleSub = player.addListener("availableSubtitleTracksChange", ({ availableSubtitleTracks }) => {
+      setSubtitleTracks(availableSubtitleTracks);
+    });
+    return () => {
+      statusSub.remove();
+      sourceSub.remove();
+      audioSub.remove();
+      subtitleSub.remove();
+    };
+  }, [player]);
+
+  useEffect(() => {
+    let live = true;
+    if (!source) {
+      player.pause();
+      player.replace(null);
+      setAudioTracks([]);
+      setSubtitleTracks([]);
+      setSelectedAudio(null);
+      setSelectedSubtitle(null);
+      setPlayerStatus("idle");
+      return;
+    }
+    setPlayerError("");
+    setPlayerStatus("loading");
+    const contentType = source.format === "application/vnd.apple.mpegurl"
+      ? "hls"
+      : source.format === "application/dash+xml" ? "dash" : "progressive";
+    try {
+      player.replace({ uri: source.url, contentType });
+      player.play();
+    } catch (error) {
+      if (live) {
+        setPlayerStatus("error");
+        setPlayerError(error instanceof Error ? error.message : "Could not start video playback.");
+      }
+    }
+    return () => { live = false; };
+  }, [source, player]);
 
   const findSource = useCallback(async () => {
     if (!anime) return;
     setResolving(true);
     setSource(null);
-    setMessage("Checking connected streaming providers…");
+    setPlayerError("");
     try {
-      const resolved = await resolveEpisodePlayback(
-        {
-          anilistId: anime.id,
-          title: animeTitle(anime),
-          episodeNumber: episode,
-        },
-        preferences
-      );
+      const resolved = await resolveEpisodePlayback({
+        anilistId: anime.id,
+        title: animeTitle(anime),
+        episodeNumber: episode,
+      }, preferences);
       if (resolved) {
         setSource(resolved);
-        setMessage("A provider returned an authorised playback source.");
       } else {
-        setMessage(
-          providers.length === 0
-            ? "No streaming providers are connected yet. Add an authorised provider integration to enable playback."
-            : "No connected provider has this episode in the selected language. Try Auto or another language."
-        );
+        setPlayerError(providers.length === 0
+          ? "No authorised streaming provider is connected yet."
+          : "No provider has this episode in the selected language. Try Auto or another language.");
       }
     } catch {
-      setMessage("Could not check streaming providers. Please try again.");
+      setPlayerError("Could not check streaming providers. Please try again.");
     } finally {
       setResolving(false);
     }
@@ -129,8 +156,15 @@ export default function PlayerScreen() {
     setSource(null);
   }, [episode, audioLanguage, subtitleLanguage]);
 
-  const totalEpisodes = anime?.episodes ?? null;
-  const accent = theme.accent;
+  const selectAudioTrack = (track: AudioTrack) => {
+    player.audioTrack = track;
+    setSelectedAudio(String(track.id ?? track.language ?? track.label));
+  };
+  const selectSubtitleTrack = (track: SubtitleTrack | null) => {
+    player.subtitleTrack = track;
+    setSelectedSubtitle(track ? String(track.id ?? track.language ?? track.label) : null);
+  };
+  const trackKey = (track: AudioTrack | SubtitleTrack) => String(track.id ?? track.language ?? track.label);
 
   return (
     <View style={[styles.root, { backgroundColor: theme.background }]}>
@@ -144,88 +178,74 @@ export default function PlayerScreen() {
 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.videoPanel}>
-          <Ionicons name="play-circle-outline" color={accent} size={62} />
-          <Text style={styles.videoTitle}>
-            {loadingAnime ? "Loading anime…" : anime ? animeTitle(anime) : "Anime player"}
-          </Text>
-          <Text style={styles.videoStatus}>{source ? source.providerName : "PLAYBACK NOT CONNECTED"}</Text>
-          <Text style={styles.videoMessage}>{message}</Text>
-          {resolving ? <ActivityIndicator color={accent} style={{ marginTop: 14 }} /> : null}
           {source ? (
-            <Text style={styles.sourceNotice}>
-              Source resolved ({source.format}). A native video surface will be enabled
-              when the provider's playback integration is installed and validated.
-            </Text>
-          ) : null}
+            <VideoView
+              style={styles.video}
+              player={player}
+              contentFit="contain"
+              nativeControls
+              allowsFullscreen
+              allowsPictureInPicture
+            />
+          ) : (
+            <View style={styles.videoPlaceholder}>
+              <Ionicons name="play-circle-outline" color={accent} size={62} />
+              <Text style={styles.videoTitle}>{loadingAnime ? "Loading anime…" : anime ? animeTitle(anime) : "Anime player"}</Text>
+              <Text style={styles.videoStatus}>READY FOR AUTHORISED STREAM</Text>
+              <Text style={styles.videoMessage}>{resolving ? "Finding a stream…" : "Choose an episode, then find an available stream."}</Text>
+              {resolving ? <ActivityIndicator color={accent} style={{ marginTop: 12 }} /> : null}
+            </View>
+          )}
         </View>
+
+        {source ? (
+          <View style={styles.playbackInfo}>
+            <View style={styles.liveDot} />
+            <Text style={styles.playbackInfoText}>{source.providerName} · {playerStatus.toUpperCase()}</Text>
+          </View>
+        ) : null}
+        {playerError ? <Text style={styles.errorText}>{playerError}</Text> : null}
 
         <View style={styles.episodeRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.sectionLabel}>NOW PLAYING</Text>
             <Text style={styles.episodeTitle}>Episode {episode}</Text>
-            <Text style={styles.muted}>
-              {totalEpisodes ? `of ${totalEpisodes}` : "Episode count unavailable"}
-            </Text>
+            <Text style={styles.muted}>{anime?.episodes ? `of ${anime.episodes}` : "Episode count unavailable"}</Text>
           </View>
-          <Pressable
-            accessibilityLabel="Previous episode"
-            disabled={episode <= 1}
+          <Pressable accessibilityLabel="Previous episode" disabled={episode <= 1}
             onPress={() => setEpisode((value) => Math.max(1, value - 1))}
-            style={[styles.stepButton, episode <= 1 && styles.disabled]}
-          >
+            style={[styles.stepButton, episode <= 1 && styles.disabled]}>
             <Ionicons name="chevron-back" color="#F4EFFB" size={20} />
           </Pressable>
-          <Pressable
-            accessibilityLabel="Next episode"
-            disabled={totalEpisodes !== null && episode >= totalEpisodes}
-            onPress={() =>
-              setEpisode((value) =>
-                totalEpisodes ? Math.min(totalEpisodes, value + 1) : value + 1
-              )
-            }
-            style={[
-              styles.stepButton,
-              totalEpisodes !== null && episode >= totalEpisodes && styles.disabled,
-            ]}
-          >
+          <Pressable accessibilityLabel="Next episode"
+            disabled={anime?.episodes != null && episode >= anime.episodes}
+            onPress={() => setEpisode((value) => anime?.episodes ? Math.min(anime.episodes, value + 1) : value + 1)}
+            style={[styles.stepButton, anime?.episodes != null && episode >= anime.episodes && styles.disabled]}>
             <Ionicons name="chevron-forward" color="#F4EFFB" size={20} />
           </Pressable>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>AUDIO LANGUAGE</Text>
+          <Text style={styles.sectionLabel}>AUDIO TRACKS</Text>
           <View style={styles.choices}>
-            {LANGUAGE_OPTIONS.map((item) => (
-              <Choice
-                key={item.value || "auto-audio"}
-                label={item.label}
-                selected={audioLanguage === item.value}
-                onPress={() => setAudioLanguage(item.value)}
-                accent={accent}
-              />
-            ))}
+            {audioTracks.length ? audioTracks.map((track, index) => (
+              <Choice key={trackKey(track)} label={trackLabel(track, index)}
+                selected={selectedAudio === trackKey(track)} onPress={() => selectAudioTrack(track)} accent={accent} />
+            )) : <Text style={styles.muted}>Audio options appear when the stream provides selectable tracks.</Text>}
           </View>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>SUBTITLE LANGUAGE</Text>
+          <Text style={styles.sectionLabel}>SUBTITLES</Text>
           <View style={styles.choices}>
-            <Choice
-              label="Off"
-              selected={subtitleLanguage === ""}
-              onPress={() => setSubtitleLanguage("")}
-              accent={accent}
-            />
-            {LANGUAGE_OPTIONS.filter((item) => item.value).map((item) => (
-              <Choice
-                key={item.value}
-                label={item.label}
-                selected={subtitleLanguage === item.value}
-                onPress={() => setSubtitleLanguage(item.value)}
-                accent={accent}
-              />
+            <Choice label="Off" selected={selectedSubtitle === null}
+              onPress={() => selectSubtitleTrack(null)} accent={accent} />
+            {subtitleTracks.map((track, index) => (
+              <Choice key={trackKey(track)} label={trackLabel(track, index)}
+                selected={selectedSubtitle === trackKey(track)} onPress={() => selectSubtitleTrack(track)} accent={accent} />
             ))}
           </View>
+          {!subtitleTracks.length ? <Text style={styles.muted}>Subtitle options appear when supplied by the stream.</Text> : null}
         </View>
 
         <View style={styles.section}>
@@ -233,47 +253,34 @@ export default function PlayerScreen() {
             <Text style={styles.sectionLabel}>AVAILABLE SERVERS</Text>
             <Text style={styles.serverCount}>{providers.length} CONNECTED</Text>
           </View>
-          {providers.length ? (
-            providers.map((provider) => (
-              <View key={provider.id} style={styles.serverCard}>
-                <Ionicons name="server-outline" color={accent} size={20} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.serverName}>{provider.name}</Text>
-                  <Text style={styles.muted}>Authorised provider integration</Text>
-                </View>
-                <View style={styles.onlineDot} />
+          {providers.length ? providers.map((provider) => (
+            <View key={provider.id} style={styles.serverCard}>
+              <Ionicons name="server-outline" color={accent} size={20} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.serverName}>{provider.name}</Text>
+                <Text style={styles.muted}>Authorised provider integration</Text>
               </View>
-            ))
-          ) : (
+              <View style={styles.onlineDot} />
+            </View>
+          )) : (
             <View style={styles.emptyServer}>
               <Ionicons name="cloud-offline-outline" color="#91899F" size={22} />
               <Text style={styles.emptyTitle}>No servers connected</Text>
-              <Text style={styles.muted}>
-                TSUKI will list providers here once their official playback
-                integrations and permissions are configured.
-              </Text>
+              <Text style={styles.muted}>Providers appear here after their official integrations and playback permissions are configured.</Text>
             </View>
           )}
         </View>
 
-        <Pressable
-          onPress={findSource}
-          disabled={resolving || !anime}
-          style={[styles.playButton, { backgroundColor: accent }, (resolving || !anime) && styles.disabled]}
-        >
-          <Ionicons name="search" color="#191326" size={17} />
-          <Text style={styles.playButtonText}>
-            {resolving ? "Checking servers…" : "Find available stream"}
-          </Text>
+        <Pressable onPress={findSource} disabled={resolving || !anime}
+          style={[styles.playButton, { backgroundColor: accent }, (resolving || !anime) && styles.disabled]}>
+          <Ionicons name="play" color="#191326" size={17} />
+          <Text style={styles.playButtonText}>{resolving ? "Finding stream…" : source ? "Find another server" : "Find available stream"}</Text>
         </Pressable>
         <Pressable onPress={() => router.push("/connections" as any)} style={styles.connectButton}>
           <Text style={styles.connectText}>Manage account connections</Text>
           <Ionicons name="arrow-forward" color={accent} size={15} />
         </Pressable>
-        <Text style={styles.disclaimer}>
-          Languages and playback options are shown only when a connected provider
-          actually supplies them. AniList provides anime metadata, not video files.
-        </Text>
+        <Text style={styles.disclaimer}>Only authorised provider streams are supported. Language choices are read from the stream itself; AniList supplies catalogue metadata, not video.</Text>
       </ScrollView>
     </View>
   );
@@ -286,11 +293,16 @@ const styles = StyleSheet.create({
   backText: { fontSize: 11, fontWeight: "700" },
   brand: { color: "#A49BB5", fontSize: 9, letterSpacing: 2, fontWeight: "800" },
   content: { padding: 20, paddingBottom: 55 },
-  videoPanel: { minHeight: 215, borderRadius: 22, borderWidth: 1, borderColor: "rgba(255,255,255,.12)", backgroundColor: "#050509", alignItems: "center", justifyContent: "center", padding: 22, marginTop: 18 },
+  videoPanel: { minHeight: 215, borderRadius: 22, overflow: "hidden", borderWidth: 1, borderColor: "rgba(255,255,255,.12)", backgroundColor: "#050509", marginTop: 18 },
+  video: { width: "100%", aspectRatio: 16 / 9, backgroundColor: "#050509" },
+  videoPlaceholder: { minHeight: 215, alignItems: "center", justifyContent: "center", padding: 22 },
   videoTitle: { color: "#F7F3FF", fontSize: 17, fontWeight: "800", textAlign: "center", marginTop: 12 },
   videoStatus: { color: "#C5A9FF", fontSize: 8, fontWeight: "900", letterSpacing: 1.5, marginTop: 9 },
   videoMessage: { color: "#A09AAC", fontSize: 10, lineHeight: 16, textAlign: "center", marginTop: 9 },
-  sourceNotice: { color: "#C8B5E8", fontSize: 9, textAlign: "center", marginTop: 10 },
+  playbackInfo: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 12 },
+  playbackInfoText: { color: "#BDA9DE", fontSize: 9, fontWeight: "700" },
+  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#75D7A2" },
+  errorText: { color: "#E99AA9", fontSize: 10, lineHeight: 15, marginTop: 10 },
   episodeRow: { flexDirection: "row", alignItems: "center", gap: 9, paddingVertical: 23 },
   sectionLabel: { color: "#A99BC8", fontSize: 8, letterSpacing: 1.5, fontWeight: "900" },
   episodeTitle: { color: "#F7F3FF", fontSize: 18, fontWeight: "800", marginTop: 5 },
