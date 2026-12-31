@@ -33,10 +33,7 @@ async function readAll(): Promise<OfflineDownload[]> {
   const raw = await AsyncStorage.getItem(STORAGE_KEY);
   if (!raw) return [];
   try {
-    const items = JSON.parse(raw) as OfflineDownload[];
-    return items.map((item) => item.status === "downloading"
-      ? { ...item, status: "failed", error: "Download interrupted. Start it again." }
-      : item);
+    return JSON.parse(raw) as OfflineDownload[];
   } catch {
     return [];
   }
@@ -48,7 +45,7 @@ async function writeAll(items: OfflineDownload[]) {
 
 export async function listOfflineDownloads(): Promise<OfflineDownload[]> {
   const items = await readAll();
-  return items.filter((item) => item.status === "complete" && item.uri.startsWith("file://"));
+  return items.filter((item) => item.status !== "complete" || item.uri.startsWith("file://"));
 }
 
 export async function downloadEpisode(input: {
