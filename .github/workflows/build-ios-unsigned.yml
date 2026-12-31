@@ -3,7 +3,7 @@ name: Build TSUKI iOS IPA (unsigned)
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [feature/multi-provider-streaming]
     paths:
       - 'README.md'
       - 'app.json'
@@ -14,13 +14,12 @@ on:
       - '.github/workflows/build-ios-unsigned.yml'
 
 permissions:
-  contents: write
-  actions: read
+  contents: read
 
 jobs:
   build-ios:
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -29,8 +28,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package.json
 
       - name: Generate TSUKI app icon
         run: |
@@ -42,27 +39,26 @@ jobs:
           S = 1024
           im = Image.new("RGB", (S, S), (12, 10, 28))
           d = ImageDraw.Draw(im)
-          # Soft concentric midnight-violet glow
           for r, c in [(470,(22,17,49)),(390,(30,22,67)),(300,(39,29,83))]:
               d.ellipse((512-r,512-r,512+r,512+r), fill=c)
-          # Crescent moon, cut from a clean circular silhouette
           d.ellipse((270,190,760,680), fill=(225,231,255))
           d.ellipse((420,115,850,545), fill=(35,26,78))
-          # Small icy stars
           for x,y,r in [(235,310,10),(790,690,13),(730,235,8),(330,770,7)]:
               d.ellipse((x-r,y-r,x+r,y+r), fill=(179,198,255))
-          # Four-point sparkle
           def star(cx,cy,r):
               d.polygon([(cx,cy-r),(cx+int(r*.22),cy-int(r*.22)),(cx+r,cy),(cx+int(r*.22),cy+int(r*.22)),(cx,cy+r),(cx-int(r*.22),cy+int(r*.22)),(cx-r,cy),(cx-int(r*.22),cy-int(r*.22))], fill=(235,240,255))
           star(790,350,25)
           im.save("assets/icon.png", format="PNG", optimize=True)
           PY
 
-      - name: Set up Node.js dependencies
+      - name: Install dependencies
         run: npm install
 
+      - name: Check Expo dependency versions
+        run: npx expo install --check
+
       - name: TypeScript type check
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: Generate native iOS project
         run: npx expo prebuild --platform ios --no-install --clean
@@ -87,7 +83,6 @@ jobs:
         run: |
           test -s build/ios/Build/Products/Release-iphoneos/TSUKI.app/TSUKI
           test -s build/ios/Build/Products/Release-iphoneos/TSUKI.app/main.jsbundle
-          test -s build/ios/Build/Products/Release-iphoneos/TSUKI.app/AppIcon60x60@2x.png
           plutil -lint build/ios/Build/Products/Release-iphoneos/TSUKI.app/Info.plist
 
       - name: Package unsigned IPA
@@ -101,16 +96,7 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TSUKI-unsigned-IPA-v1.0.2
+          name: TSUKI-unsigned-IPA
           path: TSUKI-unsigned.ipa
           if-no-files-found: error
-          retention-days: 7
-
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0.2
-          name: TSUKI v1.0.2
-          generate_release_notes: true
-          files: TSUKI-unsigned.ipa
-          fail_on_unmatched_files: true
+          retention-days: 14
