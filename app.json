@@ -3,10 +3,11 @@
     "name": "TSUKI",
     "slug": "tsuki",
     "scheme": "tsuki",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
+    "icon": "./assets/icon.png",
+    "newArchEnabled": false,
     "plugins": [
       "expo-router"
     ],
@@ -15,7 +16,8 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.kameronverse18.tsuki"
+      "bundleIdentifier": "com.kameronverse18.tsuki",
+      "deploymentTarget": "15.1"
     },
     "android": {
       "edgeToEdgeEnabled": true
