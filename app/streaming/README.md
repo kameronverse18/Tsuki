@@ -1,0 +1,33 @@
+# TSUKI streaming adapters
+
+This folder contains the provider-neutral playback contract.
+
+## Current state
+
+The registry is intentionally empty. TSUKI does not yet have a licensed video
+provider connected, so the app must not display fabricated servers, episodes,
+audio tracks, subtitle tracks, or playback URLs.
+
+## Adding a provider
+
+Implement the `StreamingProvider` contract from `types.ts` and register the
+adapter with `streamingProviders.register(adapter)` only after:
+
+1. The provider has an official integration/API that permits the intended use.
+2. TSUKI has the required licence or the user has authorised the provider's
+   supported account connection.
+3. The adapter can return stable AniList episode IDs and exact episode numbers.
+4. Playback resolution returns the provider's permitted stream URL and real
+   audio/subtitle track metadata.
+
+## Matching and languages
+
+`matching.ts` matches by AniList ID and episode number, plus season number
+when supplied. It deliberately avoids fuzzy title-only matching.
+
+Audio and subtitle languages use BCP-47 language tags. A provider is eligible
+only when it advertises the language choices requested by the user.
+
+A provider failure is isolated: other configured providers can still return
+episode matches. Offline viewing must remain disabled unless the provider
+explicitly reports that its licence permits it.
