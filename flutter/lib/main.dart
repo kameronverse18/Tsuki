@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'player/player_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,10 +34,13 @@ class TsukiHomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('TSUKI')),
-      body: const Center(
-        child: Text(
-          'Your anime library is ready.',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+      body: Center(
+        child: FilledButton.icon(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const TsukiPlayerPage()),
+          ),
+          icon: const Icon(Icons.play_arrow),
+          label: const Text('Open player'),
         ),
       ),
     );
