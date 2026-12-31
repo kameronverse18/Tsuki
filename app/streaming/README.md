@@ -60,3 +60,14 @@ Register the app redirect URI `tsuki://oauth` with each OAuth application. These
 ## AniBee-inspired capabilities
 
 TSUKI uses an independent AniList catalogue implementation and does not copy AniBee source code. AniBee's README identifies that project as personal-use only and not for distribution, and this repository contains no reusable licence file. TSUKI may independently integrate public metadata utilities such as AniSkip where their published API permits it. Third-party episode resolvers, mirrors, debrid integrations, and video hosts are not imported; each requires its own rights and integration review.
+
+
+## AniSkip, progress and account import
+
+- `aniskip.ts` retrieves opening, ending and recap timestamps using the title's MyAnimeList ID. It supplies timing metadata only, not video.
+- The player supports manual and automatic marker skipping, native picture-in-picture, audio/subtitle track selection, autoplay-next, and local resume positions.
+- `progress.ts` stores per-title/per-episode playback positions locally. The home screen uses this data for Continue Watching.
+- `malSync.ts` imports the signed-in user's MyAnimeList titles into the local TSUKI watchlist through the official MyAnimeList API and AniList ID mapping.
+- `/backup` exports and restores TSUKI app/library settings. OAuth tokens and secrets are intentionally excluded.
+
+These are app capabilities; they do not imply that any streaming server is connected. The provider registry remains empty until a licensed provider adapter is configured.
