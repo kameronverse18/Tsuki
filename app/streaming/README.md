@@ -43,3 +43,15 @@ by the shared playback contract, subject to platform and provider DRM support.
 No provider adapter is bundled by default. Do not add scraped, unlicensed, or
 access-control-bypassing hosts. A provider must explicitly permit TSUKI's
 integration and playback use before it can be registered.
+
+
+## OAuth account linking
+
+Discord and MyAnimeList account linking uses their official OAuth 2.0 authorization-code flow with PKCE. Users only press the provider sign-in button; they do not enter account IDs, passwords, or client secrets.
+
+Set these public build-time environment variables before building the app:
+
+- `EXPO_PUBLIC_DISCORD_CLIENT_ID`
+- `EXPO_PUBLIC_MAL_CLIENT_ID`
+
+Register the app redirect URI `tsuki://oauth` with each OAuth application. These client IDs are public app identifiers; never put provider client secrets in the mobile app. After sign-in, TSUKI stores access tokens in the platform secure store and fetches the linked account's public profile.
