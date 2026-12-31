@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useVideoPlayer, VideoView, type AudioTrack, type SubtitleTrack } from "expo-video";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { fetchAniSkipTimes, type AniSkipResult } from "../streaming/aniskip";
+import { loadWatchProgress, saveWatchProgress } from "../streaming/progress";
 import {
   ActivityIndicator,
   Pressable,
@@ -50,6 +52,13 @@ export default function PlayerScreen() {
   const [subtitleTracks, setSubtitleTracks] = useState<SubtitleTrack[]>([]);
   const [selectedAudio, setSelectedAudio] = useState<string | null>(null);
   const [selectedSubtitle, setSelectedSubtitle] = useState<string | null>(null);
+  const [skipTimes, setSkipTimes] = useState<AniSkipResult[]>([]);
+  const [autoSkip, setAutoSkip] = useState(true);
+  const [autoNext, setAutoNext] = useState(true);
+  const [skipMessage, setSkipMessage] = useState("");
+  const [autoResolveNext, setAutoResolveNext] = useState(false);
+  const lastSavedSecond = useRef(0);
+  const lastAutoSkipped = useRef<string | null>(null);
   const providers = useMemo(() => streamingProviders.listConfigured(), []);
   const accent = theme.accent;
 
@@ -83,6 +92,13 @@ export default function PlayerScreen() {
       const audio = availableAudioTracks?.[0];
       setSelectedAudio(audio ? String(audio.id ?? audio.language ?? audio.label) : null);
       setSelectedSubtitle(null);
+      if (anime) {
+        void loadWatchProgress(anime.id, episode).then((progress) => {
+          if (progress && progress.position > 15 && (!progress.duration || progress.position < progress.duration - 30)) {
+            player.currentTime = progress.position;
+          }
+        }).catch(() => undefined);
+      }
     });
     const audioSub = player.addListener("availableAudioTracksChange", ({ availableAudioTracks }) => {
       setAudioTracks(availableAudioTracks);
@@ -96,7 +112,7 @@ export default function PlayerScreen() {
       audioSub.remove();
       subtitleSub.remove();
     };
-  }, [player]);
+  }, [player, anime, episode]);
 
   useEffect(() => {
     let live = true;
@@ -126,6 +142,46 @@ export default function PlayerScreen() {
     }
     return () => { live = false; };
   }, [source, player]);
+
+  useEffect(() => {
+    let active = true;
+    setSkipTimes([]);
+    setSkipMessage("");
+    lastAutoSkipped.current = null;
+    if (anime?.idMal) {
+      fetchAniSkipTimes({ malId: anime.idMal, episodeNumber: episode })
+        .then((items) => { if (active) setSkipTimes(items); })
+        .catch(() => { if (active) setSkipMessage("Skip markers unavailable for this episode."); });
+    }
+    return () => { active = false; };
+  }, [anime?.idMal, episode]);
+
+  useEffect(() => {
+    const timeSub = player.addListener("timeUpdate", ({ currentTime }) => {
+      if (source && anime && source.providerId !== "tsuki-player-test") {
+        const second = Math.floor(currentTime);
+        if (second >= 0 && second - lastSavedSecond.current >= 10) {
+          lastSavedSecond.current = second;
+          void saveWatchProgress({ animeId: anime.id, episodeNumber: episode, position: currentTime, duration: player.duration || 0, updatedAt: new Date().toISOString() }).catch(() => undefined);
+        }
+      }
+      if (autoSkip) {
+        const activeInterval = skipTimes.find((item) => currentTime >= item.interval.startTime && currentTime < item.interval.endTime);
+        if (activeInterval && lastAutoSkipped.current !== activeInterval.skipId) {
+          lastAutoSkipped.current = activeInterval.skipId;
+          player.currentTime = activeInterval.interval.endTime;
+          setSkipMessage(activeInterval.skipType.toUpperCase().replace("MIXED-", "") + " skipped");
+        }
+      }
+    });
+    const endSub = player.addListener("playToEnd", () => {
+      if (autoNext && anime && (anime.episodes == null || episode < anime.episodes)) {
+        setEpisode((value) => value + 1);
+        setAutoResolveNext(true);
+      }
+    });
+    return () => { timeSub.remove(); endSub.remove(); };
+  }, [player, source, anime, episode, autoSkip, autoNext, skipTimes]);
 
   const playTestClip = useCallback(() => {
     setPlayerError("");
@@ -168,6 +224,23 @@ export default function PlayerScreen() {
   useEffect(() => {
     setSource(null);
   }, [episode, audioLanguage, subtitleLanguage]);
+
+  useEffect(() => {
+    if (autoResolveNext && anime) {
+      setAutoResolveNext(false);
+      void findSource();
+    }
+  }, [autoResolveNext, anime, findSource]);
+
+  const skipCurrentMarker = () => {
+    const current = player.currentTime;
+    const marker = skipTimes.find((item) => current >= item.interval.startTime && current < item.interval.endTime)
+      ?? skipTimes.find((item) => item.interval.startTime > current);
+    if (!marker) return;
+    player.currentTime = marker.interval.endTime;
+    lastAutoSkipped.current = marker.skipId;
+    setSkipMessage(marker.skipType.toUpperCase().replace("MIXED-", "") + " skipped");
+  };
 
   const selectAudioTrack = (track: AudioTrack) => {
     player.audioTrack = track;
@@ -218,6 +291,25 @@ export default function PlayerScreen() {
           </View>
         ) : null}
         {playerError ? <Text style={styles.errorText}>{playerError}</Text> : null}
+
+        {source && skipTimes.length ? (
+          <View style={styles.skipPanel}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.sectionLabel}>SKIP MARKERS</Text>
+              <Text style={styles.muted}>{skipMessage || skipTimes.length + " intro, ending or recap markers found"}</Text>
+            </View>
+            <Choice label="Skip" selected={false} onPress={skipCurrentMarker} accent={accent} />
+          </View>
+        ) : null}
+
+        <View style={styles.preferenceRow}>
+          <View style={{ flex: 1 }}><Text style={styles.sectionLabel}>AUTO SKIP</Text><Text style={styles.muted}>Skip detected openings, endings and recaps.</Text></View>
+          <Choice label={autoSkip ? "On" : "Off"} selected={autoSkip} onPress={() => setAutoSkip((value) => !value)} accent={accent} />
+        </View>
+        <View style={styles.preferenceRow}>
+          <View style={{ flex: 1 }}><Text style={styles.sectionLabel}>AUTOPLAY NEXT</Text><Text style={styles.muted}>Continue to the next episode automatically.</Text></View>
+          <Choice label={autoNext ? "On" : "Off"} selected={autoNext} onPress={() => setAutoNext((value) => !value)} accent={accent} />
+        </View>
 
         <View style={styles.episodeRow}>
           <View style={{ flex: 1 }}>
@@ -321,6 +413,8 @@ const styles = StyleSheet.create({
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#75D7A2" },
   errorText: { color: "#E99AA9", fontSize: 10, lineHeight: 15, marginTop: 10 },
   episodeRow: { flexDirection: "row", alignItems: "center", gap: 9, paddingVertical: 23 },
+  skipPanel: { flexDirection: "row", alignItems: "center", gap: 10, padding: 13, borderRadius: 14, backgroundColor: "rgba(255,255,255,.05)", marginTop: 13 },
+  preferenceRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,.07)" },
   sectionLabel: { color: "#A99BC8", fontSize: 8, letterSpacing: 1.5, fontWeight: "900" },
   episodeTitle: { color: "#F7F3FF", fontSize: 18, fontWeight: "800", marginTop: 5 },
   muted: { color: "#928B9F", fontSize: 9, lineHeight: 15, marginTop: 4 },
