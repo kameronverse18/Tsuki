@@ -31,3 +31,15 @@ only when it advertises the language choices requested by the user.
 A provider failure is isolated: other configured providers can still return
 episode matches. Offline viewing must remain disabled unless the provider
 explicitly reports that its licence permits it.
+
+## Native playback
+
+The player screen uses Expo Video to play a URL returned by a registered,
+authorised provider adapter. Native audio and subtitle tracks are read from
+the loaded media source and presented dynamically; TSUKI does not assume a
+fixed list of languages. HLS, DASH, and progressive MP4 sources are supported
+by the shared playback contract, subject to platform and provider DRM support.
+
+No provider adapter is bundled by default. Do not add scraped, unlicensed, or
+access-control-bypassing hosts. A provider must explicitly permit TSUKI's
+integration and playback use before it can be registered.
