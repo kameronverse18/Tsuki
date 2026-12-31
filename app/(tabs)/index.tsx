@@ -35,7 +35,7 @@ export default function HomeScreen() {
 
   const shelf = (title: string, data: Anime[]) => <View style={styles.shelf}>
     <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>{title}</Text><Pressable onPress={() => router.push("/explore")}><Text style={[styles.sectionLink, { color: theme.accent }]}>SEE ALL ↗</Text></Pressable></View>
-    {data.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards}>{data.map(item => <AnimeCard key={item.id} anime={item} onPress={() => router.push("/explore")} />)}</ScrollView> : null}
+    {data.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards}>{data.map(item => <AnimeCard key={item.id} anime={item} onPress={() => router.push({ pathname: "/anime/[id]", params: { id: String(item.id) } })} />)}</ScrollView> : null}
   </View>;
 
   return <View style={styles.root}>
