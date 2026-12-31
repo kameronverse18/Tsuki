@@ -3,7 +3,9 @@ name: Build TSUKI iOS IPA (unsigned)
 on:
   workflow_dispatch:
   push:
-    branches: [feature/multi-provider-streaming]
+    branches:
+      - feature/multi-provider-streaming
+      - feature/flutter-dart-streaming
     paths:
       - 'README.md'
       - 'app.json'
