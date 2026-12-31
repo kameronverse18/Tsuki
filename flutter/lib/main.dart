@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'player/player_page.dart';
 import 'streaming/airing_notifications.dart';
 import 'streaming/airing_service.dart';
+import 'streaming/provider.dart';
+import 'streaming/registry.dart';
+import 'streaming/resolvers/miruro_resolver.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,16 +43,22 @@ class TsukiHomePage extends StatefulWidget {
 
 class _TsukiHomePageState extends State<TsukiHomePage> {
   late final AiringService _airingService = AiringService();
-  late final AiringNotifications _airingNotifications =
-      AiringNotifications();
+  late final AiringNotifications _airingNotifications = AiringNotifications();
+  late final MiruroResolver _miruroResolver = MiruroResolver();
+  final TextEditingController _animeIdController = TextEditingController();
+  final TextEditingController _episodeController =
+      TextEditingController(text: '1');
+
   List<AiringEntry> _airing = const <AiringEntry>[];
   bool _loadingAiring = true;
+  bool _resolving = false;
+  String _language = 'sub';
+  String? _streamError;
 
   @override
   void initState() {
     super.initState();
-    // Initialise without prompting. Permission is requested only when
-    // the user explicitly enables airing alerts in a future settings flow.
+    StreamingRegistry.instance.register(_miruroResolver);
     _airingNotifications.init();
     _loadAiring();
   }
@@ -64,9 +73,53 @@ class _TsukiHomePageState extends State<TsukiHomePage> {
     });
   }
 
+  Future<void> _findEpisode() async {
+    final id = int.tryParse(_animeIdController.text.trim());
+    final episode = int.tryParse(_episodeController.text.trim());
+    if (id == null || id <= 0 || episode == null || episode <= 0) {
+      setState(() => _streamError = 'Enter a valid AniList ID and episode.');
+      return;
+    }
+
+    setState(() {
+      _resolving = true;
+      _streamError = null;
+    });
+
+    ResolvedStream? stream;
+    try {
+      stream = await _miruroResolver.resolve(EpisodeRequest(
+        anilistId: id,
+        title: 'AniList $id',
+        episodeNumber: episode,
+        language: _language,
+      ));
+    } catch (error) {
+      _streamError = 'Source lookup failed: $error';
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _resolving = false;
+      if (stream == null) {
+        _streamError ??= _miruroResolver.lastError ??
+            'No directly playable source was found.';
+      }
+    });
+
+    if (stream != null) {
+      await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => TsukiPlayerPage(stream: stream)),
+      );
+    }
+  }
+
   @override
   void dispose() {
+    _animeIdController.dispose();
+    _episodeController.dispose();
     _airingService.dispose();
+    StreamingRegistry.instance.unregister(_miruroResolver.id);
     super.dispose();
   }
 
@@ -88,6 +141,63 @@ class _TsukiHomePageState extends State<TsukiHomePage> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            Text(
+              'WATCH ANIME',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    letterSpacing: 2,
+                    color: Theme.of(context).colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _animeIdController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'AniList anime ID',
+                hintText: 'Example:  media ID',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _episodeController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Episode number',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'sub', label: Text('Sub')),
+                ButtonSegment(value: 'dub', label: Text('Dub')),
+              ],
+              selected: <String>{_language},
+              onSelectionChanged: (value) =>
+                  setState(() => _language = value.first),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: _resolving ? null : _findEpisode,
+              icon: _resolving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.play_arrow),
+              label: Text(_resolving ? 'Finding source…' : 'Find episode'),
+            ),
+            if (_streamError != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _streamError!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+            const SizedBox(height: 28),
             Text(
               'UP NEXT',
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -112,25 +222,6 @@ class _TsukiHomePageState extends State<TsukiHomePage> {
               )
             else
               ..._airing.map(_buildAiringCard),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const TsukiPlayerPage(),
-                ),
-              ),
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('Open player'),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Airing alerts can be enabled once your AniList followed titles '
-              'are connected.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-              textAlign: TextAlign.center,
-            ),
           ],
         ),
       ),
