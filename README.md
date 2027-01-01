@@ -1,26 +1,26 @@
 # ☾ TSUKI
 
-A premium anime discovery and streaming platform concept built with Expo and React Native.
+TSUKI is being migrated from the original Expo prototype to Flutter, using its existing midnight-moon visual direction and the AniBee project as the authorised reference for the streaming-engine migration.
 
-## Current foundation
+## Current development branch
 
-- Expo Router mobile app structure
-- Midnight glass-inspired visual theme
-- Home, Explore, Schedule, Watchlist and Profile tabs
-- Initial TypeScript configuration
+Work is happening on **`flutter-migration`** so the existing `main` branch remains untouched.
 
-## Planned integrations
+The new Flutter application is in [`flutter/`](flutter/):
+- Flutter app entry point and TSUKI theme
+- Live trending anime catalogue from AniList
+- Media Kit dependencies prepared for native playback
+- Initial widget test
+- GitHub Actions workflow for an unsigned iOS build
 
-- Anime metadata through authorised APIs such as AniList
-- MyAnimeList account linking through its official API and OAuth
-- Discord account linking through Discord OAuth2
-- Playback only through authorised streaming providers
+## Not ready yet
 
-## Run locally
+The real AniBee episode resolvers, provider routing, player controls, Sub/Dub switching and persistent offline download manager still need to be ported, integrated and tested. A successful catalogue screen is not proof that streaming works. Playback and downloads will only be enabled for providers that explicitly authorise TSUKI to use their services and media.
 
-```bash
-npm install
-npx expo start
-```
+## Build
 
-This repository currently contains the app foundation and UI shell. External account integrations, live catalogue data, backend services and authorised playback providers are not connected yet.
+Open **Actions → TSUKI Flutter iOS build → Run workflow** on the `flutter-migration` branch. The workflow will run the Flutter test suite and, if successful, publish an unsigned IPA artifact. An unsigned IPA still needs signing before normal installation on an iPhone.
+
+## Attribution
+
+Streaming-engine migration reference and source project: **AniBee**, by [sezkc16](https://github.com/sezkc16/anibee). Reuse of the AniBee project source was authorised by its owner; provider/media permissions remain separate and must be obtained from each relevant provider.
